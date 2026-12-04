@@ -18,6 +18,23 @@ OPPORTUNITY_TYPES = {
     "Uncertain / Needs Review",
 }
 
+SOCIAL_POST_PLATFORMS = [
+    "Naukri",
+    "LinkedIn",
+    "Indeed",
+    "Glassdoor",
+    "TimesJobs",
+    "Shine.com",
+    "Foundit",
+    "Internshala",
+    "WorkIndia",
+    "Job Hai",
+    "Apna",
+    "X",
+    "Company Announcement",
+    "Community Post",
+]
+
 
 class SocialJobPostService:
     hiring_terms = {
@@ -126,6 +143,66 @@ class SocialJobPostService:
                 "source_type": "Demo Social Feed",
                 "author_name": "Tech Notes",
                 "post_text": "React and Python are great skills for developers. Here is a learning roadmap for beginners.",
+            },
+            {
+                "platform": "Naukri",
+                "source_type": "Demo Social Feed",
+                "author_name": "Asha - Recruiter",
+                "post_text": f"Hiring a Python Developer. Need Python, SQL, Django and REST API skills. 1-3 years experience. Location {selected_location}. Send your resume to apply.",
+            },
+            {
+                "platform": "Indeed",
+                "source_type": "Demo Social Feed",
+                "author_name": "Vikram - Talent Partner",
+                "post_text": f"We are hiring a Data Analyst. Skills: SQL, Excel, Power BI and Python. Freshers with project experience can apply. Location {selected_location}. Share your resume by message.",
+            },
+            {
+                "platform": "Glassdoor",
+                "source_type": "Demo Social Feed",
+                "author_name": "Maya - Hiring Team",
+                "post_text": f"Frontend Developer opening. Looking for React, JavaScript, HTML, CSS and Git. Location {selected_location}. Please send your resume if interested.",
+            },
+            {
+                "platform": "TimesJobs",
+                "source_type": "Demo Social Feed",
+                "author_name": "Karan - HR",
+                "post_text": f"Hiring an Automation Test Engineer with Python, Playwright, Selenium, SQL and Git. Location {selected_location}. Apply with your resume.",
+            },
+            {
+                "platform": "Shine.com",
+                "source_type": "Demo Social Feed",
+                "author_name": "Pooja - Recruiter",
+                "post_text": f"Opening for a Junior Backend Developer. Python, Flask, SQL, REST API and Git required. Freshers welcome. Location {selected_location}. Send your CV.",
+            },
+            {
+                "platform": "Foundit",
+                "source_type": "Demo Social Feed",
+                "author_name": "Dev - Campus Hiring",
+                "post_text": "Hiring a Machine Learning Intern. Need Python, NumPy, Pandas, Scikit-learn and Git. Freshers can apply; share your resume.",
+            },
+            {
+                "platform": "Internshala",
+                "source_type": "Demo Social Feed",
+                "author_name": "CampusCode Recruiter",
+                "post_text": "Hiring a Web Development Intern. Need HTML, CSS, JavaScript, React and Git. Freshers welcome. Apply with your resume.",
+            },
+            {
+                "platform": "WorkIndia",
+                "source_type": "Demo Social Feed",
+                "author_name": "Rohit Kumar",
+                "post_text": f"Hiring: Junior Python Developer at a Bengaluru software team. Need Python, SQL, Git and REST API basics. Freshers welcome. Location {selected_location}. Send your resume by direct message.",
+            },
+            {
+                "platform": "Job Hai",
+                "source_type": "Demo Social Feed",
+                "author_name": "Neha Sharma - Recruiter",
+                "post_text": f"We are hiring a Backend Developer. Skills: Python, Django, PostgreSQL, SQL and Git. 1-3 years experience. Location {selected_location}. Share your resume to apply.",
+            },
+            {
+                "platform": "Apna",
+                "source_type": "Demo Social Feed",
+                "author_name": "Amit Verma - Hiring",
+                "post_text": f"Hiring a Full Stack Developer for our team. React, JavaScript, Node.js, SQL and REST API skills preferred. Location {selected_location}. Message your resume if interested.",
             },
         ]
         requested_platforms = {item.lower() for item in platforms or [] if item}

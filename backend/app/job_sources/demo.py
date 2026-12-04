@@ -55,6 +55,9 @@ class DemoJobSourceAdapter(JobSourceAdapter):
             self._job("Internshala", "internshala-web-1", "Web Development Intern", "Internshala Partner Studio", "Remote", "Requirements: HTML, CSS, JavaScript, React basics, Git, responsive pages, forms, and willingness to learn.", "INR 12-20K stipend", "Fresher", "Internship", "2026-10-08"),
             self._job("Internshala", "internshala-python-2", "Python Developer Intern", "CampusCode", "Remote", "Requirements: Python, SQL, Flask or FastAPI basics, REST API, Git, and debugging skills.", "INR 15-25K stipend", "Fresher", "Internship", "2026-10-07"),
             self._job("Internshala", "internshala-data-3", "Data Science Intern", "LearnData", "Remote", "Requirements: Python, Pandas, NumPy, SQL, machine learning basics, dashboards, and communication.", "INR 10-22K stipend", "Fresher", "Internship", "2026-10-06"),
+            self._job("WorkIndia", "workindia-python-1", "Junior Python Developer", "Local Tech Solutions", selected_location, "Requirements: Python, SQL, HTML, CSS, JavaScript, Git, and REST API basics. Entry-level candidates may apply.", "INR 20-35K per month", "0-1 years", "Full-time", "2026-10-09"),
+            self._job("Job Hai", "jobhai-backend-1", "Backend Developer", "Digital Works India", selected_location, "Requirements: Python, Django, REST API, SQL, PostgreSQL, and Git. Build and maintain backend services.", "INR 25-45K per month", "1-3 years", "Full-time", "2026-10-09"),
+            self._job("Apna", "apna-fullstack-1", "Full Stack Developer", "BrightApps Technologies", selected_location, "Requirements: React, JavaScript, Node.js, SQL, REST API, Git, and responsive web development.", "INR 30-55K per month", "1-3 years", "Full-time", "2026-10-09"),
         ]
 
     def _job(self, source: str, external_id: str, title: str, company: str, location: str, description: str, salary: str, experience: str, employment_type: str, posted_at: str) -> dict:
@@ -92,6 +95,12 @@ class DemoJobSourceAdapter(JobSourceAdapter):
             return f"https://www.foundit.in/srp/results?query={query}&locations={location.replace(' ', '+')}"
         if source == "Internshala":
             return f"https://internshala.com/jobs/keywords-{slug}/location-{loc_slug}/"
+        if source == "WorkIndia":
+            return f"https://www.google.com/search?q=site%3Aworkindia.in+{query}+jobs+{location.replace(' ', '+')}"
+        if source == "Job Hai":
+            return f"https://www.google.com/search?q=site%3Ajobhai.com+{query}+jobs+{location.replace(' ', '+')}"
+        if source == "Apna":
+            return f"https://apna.co/jobs/{slug}"
         return "https://www.google.com/search?q=" + query
 
     def supports_application(self, job: dict) -> bool:
@@ -124,7 +133,7 @@ class DemoJobSourceAdapter(JobSourceAdapter):
         ).lower()
 
         if specific_tokens:
-            has_specific_match = any(self._contains_token(haystack, token) for token in specific_tokens)
+            has_specific_match = all(self._contains_token(haystack, token) for token in specific_tokens)
             if not has_specific_match:
                 return False
             if role_tokens:

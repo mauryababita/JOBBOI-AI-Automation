@@ -51,10 +51,32 @@ export function registerUser({ name, email, password, phone, location }) {
   });
 }
 
+export function requestPasswordReset({ email }) {
+  return apiRequest('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
 export function searchJobs({ query, location, token }) {
   const params = new URLSearchParams({ query });
   if (location) params.set('location', location);
   return apiRequest(`/api/jobs/search?${params.toString()}`, {
+    method: 'POST',
+    token,
+  });
+}
+
+export function openLiveSearches({ query, location, platforms, token }) {
+  return apiRequest('/api/jobs/live-search', {
+    method: 'POST',
+    token,
+    body: { query, location, platforms },
+  });
+}
+
+export function closeLiveSearchBrowser(token) {
+  return apiRequest('/api/jobs/live-search/close', {
     method: 'POST',
     token,
   });
@@ -272,4 +294,28 @@ export function submitApplication({ applicationId, token }) {
     method: 'POST',
     token,
   });
+}
+
+export function listCoverLetters(token) {
+  return apiRequest('/api/cover-letters', { token });
+}
+
+export function listFollowUps(token) {
+  return apiRequest('/api/followups', { token });
+}
+
+export function createFollowUp({ applicationId, reminderDate, notes, token }) {
+  return apiRequest('/api/followups', {
+    method: 'POST',
+    token,
+    body: {
+      application_id: Number(applicationId),
+      reminder_date: reminderDate,
+      notes,
+    },
+  });
+}
+
+export function getHealthStatus() {
+  return apiRequest('/health');
 }

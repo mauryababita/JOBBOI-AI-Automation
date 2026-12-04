@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" role="img" aria-label="AutoJob Apply Design System Color Palette">
+  <defs>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d946ef"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="ctaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ec4899"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="bgGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ec4899" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="#050714" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="580" rx="20" fill="#050714"/>
+  <rect width="960" height="580" rx="20" fill="url(#bgGlow)"/>
+  <rect x="1" y="1" width="958" height="578" rx="19" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <text x="32" y="42" fill="#f0abfc" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2.4">AUTOJOB APPLY • DESIGN SYSTEM</text>
+  <text x="32" y="72" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="24" font-weight="800">Visual Color Palette &amp; Tokens</text>
+
+  <!-- Section 1: Background & Surface Hierarchy -->
+  <text x="32" y="114" fill="#94a3b8" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">1. SURFACES &amp; CANVAS</text>
+
+  <g transform="translate(32,128)">
+    <rect width="170" height="84" rx="14" fill="#050714" stroke="#334155" stroke-width="1.5"/>
+    <text x="14" y="54" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Primary Canvas</text>
+    <text x="14" y="72" fill="#94a3b8" font-family="Consolas, monospace" font-size="12">#050714</text>
+  </g>
+  <g transform="translate(214,128)">
+    <rect width="170" height="84" rx="14" fill="#090d20" stroke="#334155" stroke-width="1.5"/>
+    <text x="14" y="54" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">TopBar Surface</text>
+    <text x="14" y="72" fill="#94a3b8" font-family="Consolas, monospace" font-size="12">#090d20</text>
+  </g>
+  <g transform="translate(396,128)">
+    <rect width="170" height="84" rx="14" fill="#0b0f24" stroke="#334155" stroke-width="1.5"/>
+    <text x="14" y="54" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Sidebar Surface</text>
+    <text x="14" y="72" fill="#94a3b8" font-family="Consolas, monospace" font-size="12">#0b0f24</text>
+  </g>
+  <g transform="translate(578,128)">
+    <rect width="170" height="84" rx="14" fill="#11152d" stroke="#334155" stroke-width="1.5"/>
+    <text x="14" y="54" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Input / Field</text>
+    <text x="14" y="72" fill="#94a3b8" font-family="Consolas, monospace" font-size="12">#11152d</text>
+  </g>
+  <g transform="translate(760,128)">
+    <rect width="168" height="84" rx="14" fill="#061331" stroke="#60a5fa" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="14" y="54" fill="#dbeafe" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Auth Input Card</text>
+    <text x="14" y="72" fill="#93c5fd" font-family="Consolas, monospace" font-size="12">#061331</text>
+  </g>
+
+  <!-- Section 2: Brand & Gradients -->
+  <text x="32" y="250" fill="#94a3b8" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">2. BRAND ACCENTS &amp; GRADIENTS</text>
+
+  <g transform="translate(32,264)">
+    <rect width="142" height="78" rx="14" fill="#d946ef"/>
+    <text x="14" y="50" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Fuchsia 500</text>
+    <text x="14" y="67" fill="#fae8ff" font-family="Consolas, monospace" font-size="12">#d946ef</text>
+  </g>
+  <g transform="translate(186,264)">
+    <rect width="142" height="78" rx="14" fill="#ec4899"/>
+    <text x="14" y="50" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Pink Glow</text>
+    <text x="14" y="67" fill="#fce7f3" font-family="Consolas, monospace" font-size="12">#ec4899</text>
+  </g>
+  <g transform="translate(340,264)">
+    <rect width="142" height="78" rx="14" fill="#8b5cf6"/>
+    <text x="14" y="50" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Violet 500</text>
+    <text x="14" y="67" fill="#ede9fe" font-family="Consolas, monospace" font-size="12">#8b5cf6</text>
+  </g>
+  <g transform="translate(494,264)">
+    <rect width="142" height="78" rx="14" fill="#3b82f6"/>
+    <text x="14" y="50" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Blue 500</text>
+    <text x="14" y="67" fill="#dbeafe" font-family="Consolas, monospace" font-size="12">#3b82f6</text>
+  </g>
+  <g transform="translate(648,264)">
+    <rect width="280" height="36" rx="10" fill="url(#brandGrad)"/>
+    <text x="14" y="23" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800">Brand: Fuchsia → Violet → Blue</text>
+    <rect y="42" width="280" height="36" rx="10" fill="url(#ctaGrad)"/>
+    <text x="14" y="65" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800">CTA Glow: #ec4899 → #2563eb</text>
+  </g>
+
+  <!-- Section 3: Semantic Status & Borders -->
+  <text x="32" y="382" fill="#94a3b8" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">3. SEMANTIC STATUS &amp; BORDERS</text>
+
+  <g transform="translate(32,396)">
+    <rect width="172" height="72" rx="14" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="24" cy="24" r="7" fill="#34d399"/>
+    <text x="40" y="28" fill="#a7f3d0" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Emerald / Success</text>
+    <text x="16" y="54" fill="#6ee7b7" font-family="Consolas, monospace" font-size="12">#10b981 / #34d399</text>
+  </g>
+  <g transform="translate(216,396)">
+    <rect width="172" height="72" rx="14" fill="#f59e0b" fill-opacity="0.14" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="24" cy="24" r="7" fill="#fbbf24"/>
+    <text x="40" y="28" fill="#fde68a" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Amber / Action</text>
+    <text x="16" y="54" fill="#fcd34d" font-family="Consolas, monospace" font-size="12">#f59e0b / #fbbf24</text>
+  </g>
+  <g transform="translate(400,396)">
+    <rect width="172" height="72" rx="14" fill="#f43f5e" fill-opacity="0.14" stroke="#f43f5e" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="24" cy="24" r="7" fill="#fb7185"/>
+    <text x="40" y="28" fill="#fecdd3" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Rose / Error</text>
+    <text x="16" y="54" fill="#fda4af" font-family="Consolas, monospace" font-size="12">#f43f5e / #fb7185</text>
+  </g>
+  <g transform="translate(584,396)">
+    <rect width="166" height="72" rx="14" fill="#263044" stroke="#475569" stroke-width="1.5"/>
+    <text x="16" y="34" fill="#e5e7eb" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Scrollbar Thumb</text>
+    <text x="16" y="54" fill="#cbd5e1" font-family="Consolas, monospace" font-size="12">#263044 on #080b16</text>
+  </g>
+  <g transform="translate(762,396)">
+    <rect width="166" height="72" rx="14" fill="#e5e7eb"/>
+    <text x="16" y="34" fill="#050714" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800">Primary Text</text>
+    <text x="16" y="54" fill="#334155" font-family="Consolas, monospace" font-size="12">#e5e7eb / #ffffff</text>
+  </g>
+
+  <!-- Section 4: Typography & Radius summary bar -->
+  <g transform="translate(32,494)">
+    <rect width="896" height="54" rx="14" fill="#0b0f24" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="20" y="32" fill="#e5e7eb" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Font: Inter / System UI</text>
+    <text x="230" y="32" fill="#f0abfc" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Cards: rounded-3xl (24px)</text>
+    <text x="470" y="32" fill="#93c5fd" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Inputs/Buttons: rounded-xl / 2xl</text>
+    <text x="740" y="32" fill="#6ee7b7" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Max Width: 1540px</text>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { EyeOff, Lock, LogIn, Mail, MapPin, Phone, User } from 'lucide-react';
-import { loginUser, registerUser } from '../services/api';
+import { Eye, EyeOff, Lock, LogIn, Mail, MapPin, Phone, User } from 'lucide-react';
+import { loginUser, registerUser, requestPasswordReset } from '../services/api';
 
 function LogoMark({ compact = false }) {
   return (
@@ -28,14 +28,6 @@ function Sparkle({ className = '' }) {
   );
 }
 
-function FloatingCard({ children, className = '' }) {
-  return (
-    <div className={`rounded-2xl border border-blue-300/35 bg-blue-500/15 p-4 shadow-[0_0_38px_rgba(59,130,246,0.18)] backdrop-blur-md ${className}`}>
-      {children}
-    </div>
-  );
-}
-
 function AuthInput({ icon: Icon, children }) {
   return (
     <label className="flex items-center gap-3 rounded-2xl border border-blue-300/35 bg-[#061331]/80 px-4 py-3 text-sm font-semibold text-blue-100 outline-none transition focus-within:border-fuchsia-400">
@@ -47,7 +39,8 @@ function AuthInput({ icon: Icon, children }) {
 
 export default function AutoJobLoginPage({ onAuth }) {
   const [mode, setMode] = useState('login');
-  const [resetSent, setResetSent] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: '',
     email: 'demo@jobbot.ai',
@@ -58,33 +51,44 @@ export default function AutoJobLoginPage({ onAuth }) {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    const nextValue = name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    setForm((current) => ({ ...current, [name]: nextValue }));
+    setSuccess('');
+    setResetMessage('');
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (mode === 'forgot') {
-      setResetSent(true);
-      return;
-    }
-
     setLoading(true);
     setError('');
+    setSuccess('');
+    setResetMessage('');
 
     try {
-      const data = mode === 'login'
-        ? await loginUser({ email: form.email, password: form.password })
-        : await registerUser({
+      if (mode === 'forgot') {
+        const res = await requestPasswordReset({ email: form.email });
+        setResetMessage(res.message || 'Password reset request accepted by backend.');
+        return;
+      }
+
+      if (mode === 'register') {
+        await registerUser({
           name: form.name,
           email: form.email,
           password: form.password,
           phone: form.phone,
           location: form.location,
         });
+        setMode('login');
+        setSuccess('Account created. Log in with your email and password.');
+        return;
+      }
 
+      const data = await loginUser({ email: form.email, password: form.password });
       onAuth(data.data);
     } catch (requestError) {
       setError(requestError.message);
@@ -126,9 +130,9 @@ export default function AutoJobLoginPage({ onAuth }) {
                   <AuthInput icon={Mail}>
                     <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="Email address" required />
                   </AuthInput>
-                  {resetSent && (
+                  {resetMessage && (
                     <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
-                      Password reset request noted. Backend email delivery can be connected next.
+                      {resetMessage}
                     </div>
                   )}
                 </>
@@ -138,7 +142,7 @@ export default function AutoJobLoginPage({ onAuth }) {
                     <input name="name" value={form.name} onChange={handleChange} className={inputClass} placeholder="Full name" required />
                   </AuthInput>
                   <AuthInput icon={Phone}>
-                    <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="Phone number" />
+                    <input type="tel" name="phone" value={form.phone} onChange={handleChange} inputMode="numeric" maxLength={10} className={inputClass} placeholder="10-digit mobile number" />
                   </AuthInput>
                 </>
               )}
@@ -151,8 +155,10 @@ export default function AutoJobLoginPage({ onAuth }) {
 
               {mode !== 'forgot' && (
                 <AuthInput icon={Lock}>
-                  <input type="password" name="password" value={form.password} onChange={handleChange} className={inputClass} placeholder="Password" required />
-                  <EyeOff size={19} className="text-blue-100/60" />
+                  <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} className={inputClass} placeholder="Password" required />
+                  <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="text-blue-100/60 hover:text-blue-100" aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
                 </AuthInput>
               )}
 
@@ -168,11 +174,12 @@ export default function AutoJobLoginPage({ onAuth }) {
                     <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-4 w-4 rounded border-blue-300 bg-blue-950 accent-blue-500" />
                     Remember me
                   </label>
-                  <button type="button" onClick={() => { setMode('forgot'); setResetSent(false); setError(''); }} className="font-black text-fuchsia-300">Forgot password?</button>
+                  <button type="button" onClick={() => { setMode('forgot'); setResetMessage(''); setError(''); setSuccess(''); }} className="font-black text-fuchsia-300">Forgot password?</button>
                 </div>
               )}
 
               {error && <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">{error}</div>}
+              {success && <div role="status" className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">{success}</div>}
 
               <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-500 to-fuchsia-500 px-5 py-3 text-sm font-black text-white shadow-[0_0_36px_rgba(217,70,239,0.28)] transition disabled:cursor-not-allowed disabled:opacity-60">
                 <LogIn size={20} />
@@ -182,7 +189,7 @@ export default function AutoJobLoginPage({ onAuth }) {
 
             <div className="mt-4 text-center text-sm text-blue-100/75">
               {mode === 'forgot' ? 'Remembered your password?' : isRegister ? 'Already have an account?' : "Don't have an account?"}
-              <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetSent(false); setError(''); }} className="ml-2 font-black text-fuchsia-300">
+              <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetMessage(''); setError(''); setSuccess(''); }} className="ml-2 font-black text-fuchsia-300">
                 {mode === 'forgot' ? 'Log In' : isRegister ? 'Log In' : 'Sign Up'}
               </button>
             </div>
@@ -192,4 +199,3 @@ export default function AutoJobLoginPage({ onAuth }) {
     </div>
   );
 }
-

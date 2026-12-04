@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Bookmark, ClipboardList, ExternalLink, FileText, Globe2, MessageCircle, Search, Send, Sparkles, X } from 'lucide-react';
-import { createApplication, generateCoverLetter, matchJob, saveJob, searchJobs } from '../services/api';
+import { closeLiveSearchBrowser, createApplication, generateCoverLetter, matchJob, openLiveSearches, saveJob, searchJobs } from '../services/api';
 
 const filterOptions = {
   experience: ['Any', 'Fresher', '0-1 yr', '1-3 yrs', '3-5 yrs', '5+ yrs'],
   jobType: ['Any', 'Full-time', 'Half-time', 'Internship'],
   workplace: ['Any', 'Remote', 'Hybrid', 'On-site'],
-  platform: ['Naukri', 'LinkedIn', 'Indeed', 'Glassdoor', 'TimesJobs', 'Shine.com', 'Foundit', 'Internshala'],
+  platform: ['Naukri', 'LinkedIn', 'Indeed', 'Glassdoor', 'TimesJobs', 'Shine.com', 'Foundit', 'Internshala', 'WorkIndia', 'Job Hai', 'Apna'],
   posted: ['Any time', 'Today', '3 days', '7 days', '15 days', '30 days'],
 };
 
@@ -40,6 +40,9 @@ const platformSearchUrl = {
   'Shine.com': (query, location) => `https://www.shine.com/job-search/${encodeURIComponent(query).replaceAll('%20', '-')}-jobs-in-${encodeURIComponent(location).replaceAll('%20', '-')}`,
   Foundit: (query, location) => `https://www.foundit.in/srp/results?query=${encodeURIComponent(query)}&locations=${encodeURIComponent(location)}`,
   Internshala: (query, location) => `https://internshala.com/jobs/keywords-${encodeURIComponent(query).replaceAll('%20', '-')}/location-${encodeURIComponent(location).replaceAll('%20', '-')}/`,
+  WorkIndia: (query, location) => `https://www.google.com/search?q=site%3Aworkindia.in+${encodeURIComponent(query)}+jobs+${encodeURIComponent(location)}`,
+  'Job Hai': (query, location) => `https://www.google.com/search?q=site%3Ajobhai.com+${encodeURIComponent(query)}+jobs+${encodeURIComponent(location)}`,
+  Apna: (query) => `https://apna.co/jobs/${encodeURIComponent(query).replaceAll('%20', '-')}`,
 };
 
 function FilterChip({ label, active, onClick }) {
@@ -131,6 +134,10 @@ function jobPlatform(job) {
     return demoPlatformByExternalId[job.external_id] || 'Naukri';
   }
   return job.source || 'Unknown';
+}
+
+function isSampleListing(job) {
+  return /^(naukri|linkedin|indeed|glassdoor|timesjobs|shine|foundit|internshala|workindia|jobhai|apna)-/i.test(job?.external_id || '');
 }
 
 function jobOpenUrl(job) {
@@ -381,8 +388,16 @@ export default function JobsPage({ token }) {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [query, setQuery] = useState('');
-  const [location, setLocation] = useState('');
+  const [savedPrefs] = useState(() => {
+    try {
+      const raw = localStorage.getItem('jobbot-settings');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [query, setQuery] = useState(() => savedPrefs?.defaultQuery || '');
+  const [location, setLocation] = useState(() => savedPrefs?.defaultLocation || '');
   const [filters, setFilters] = useState(initialFilters);
   const [activeLetter, setActiveLetter] = useState('');
   const [activeLetterJobId, setActiveLetterJobId] = useState(null);
@@ -392,6 +407,8 @@ export default function JobsPage({ token }) {
   const [activeJob, setActiveJob] = useState(null);
   const [notice, setNotice] = useState('');
   const [activityLog, setActivityLog] = useState([]);
+  const [liveSearchLoading, setLiveSearchLoading] = useState(false);
+  const [liveSearchLinks, setLiveSearchLinks] = useState([]);
 
   const filteredJobs = useMemo(
     () => jobs
@@ -428,19 +445,66 @@ export default function JobsPage({ token }) {
     setError('');
     setFilters((current) => ({ ...current, platform: allPlatforms }));
     setActivityLog([
-      `${new Date().toLocaleTimeString()} Auto platform search started`,
-      ...allPlatforms.map((platform) => `${new Date().toLocaleTimeString()} Searching ${platform}`),
-      'Resume match ranking enabled',
+      `${new Date().toLocaleTimeString()} Local demo search started`,
+      'Matching sample jobs against the uploaded resume',
     ]);
-    showNotice('Auto searching all platforms');
+    showNotice('Searching sample listings. Live portal search opens separately in Selenium.');
     try {
       const result = await searchJobs({ query, location, token });
       setJobs(result.data.jobs || []);
-      showNotice(`Listed ${result.data.jobs?.length || 0} resume-related jobs from platforms`);
+      const foundCount = result.data.jobs?.length || 0;
+      showNotice(foundCount ? `Loaded ${foundCount} role-matched jobs` : `No demo jobs matched "${query}". Try Search Live Sites for real portals.`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const runLiveSearch = async () => {
+    if (!token) return;
+    if (!query.trim()) {
+      setError('Live search ke liye job title ya skill enter karein.');
+      return;
+    }
+    setLiveSearchLoading(true);
+    setError('');
+    try {
+      const result = await openLiveSearches({
+        query,
+        location: location || 'India',
+        platforms: filters.platform,
+        token,
+      });
+      const opened = result.data.opened || [];
+      if (result.data.mode === 'browser_tabs') {
+        setLiveSearchLinks(opened);
+        let openedTabs = 0;
+        opened.forEach((item) => {
+          const win = window.open(item.url, '_blank', 'noopener,noreferrer');
+          if (win) openedTabs += 1;
+        });
+        showNotice(
+          openedTabs === opened.length
+            ? `${opened.length} live portal search tabs opened in your browser.`
+            : `${opened.length} live portal links ready below (click any portal pill to open, or allow popups for multiple tabs).`,
+        );
+      } else {
+        showNotice(`${opened.length} live site searches Selenium browser me khule. Zarurat ho to login manually karein; portal results app me import nahi hote.`);
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLiveSearchLoading(false);
+    }
+  };
+
+  const closeLiveBrowser = async () => {
+    try {
+      const result = await closeLiveSearchBrowser(token);
+      showNotice(result.data.closed ? 'Selenium browser band kar diya.' : 'Koi Selenium browser session khula nahi tha.');
+    } catch (requestError) {
+      setError(requestError.message);
     }
   };
 
@@ -593,7 +657,7 @@ export default function JobsPage({ token }) {
 
           <button type="button" onClick={runSearch} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-pink-500 px-4 py-3 text-sm font-black text-white shadow-[0_0_30px_rgba(236,72,153,0.26)] disabled:opacity-60">
             <Search size={17} />
-            {loading ? 'Searching Platforms...' : 'Auto Search Platforms'}
+            {loading ? 'Searching Samples...' : 'Search Demo Listings'}
           </button>
           <button type="button" onClick={openAllPlatforms} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm font-black text-blue-200 hover:bg-blue-500/15">
             Show All Platforms
@@ -621,9 +685,13 @@ export default function JobsPage({ token }) {
         <div className="flex flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-950/70 p-5 md:flex-row md:items-center md:justify-between">
           <button type="button" onClick={runSearch} className="text-left">
             <h1 className="text-2xl font-black text-white hover:text-fuchsia-200">Search Jobs</h1>
-            <p className="text-sm text-slate-400">All available jobs are scored against your resume and sorted by match.</p>
+            <p className="text-sm text-slate-400">Local cards are samples. Search Live Sites opens real portal results in Selenium.</p>
           </button>
           <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={runLiveSearch} disabled={liveSearchLoading} className="rounded-2xl bg-gradient-to-r from-blue-600 to-fuchsia-600 px-4 py-2 text-sm font-black text-white disabled:opacity-60">
+              {liveSearchLoading ? 'Opening live sites...' : 'Search Live Sites'}
+            </button>
+            <button type="button" onClick={closeLiveBrowser} className="rounded-2xl border border-slate-700 px-3 py-2 text-sm font-bold text-slate-300 hover:bg-slate-900">Close browser</button>
             <button type="button" onClick={() => showNotice(`Active platform: ${activePlatformLabel}`)} className="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-sm font-bold text-blue-200 hover:bg-blue-500/15">{activePlatformLabel}</button>
             <button type="button" onClick={() => showNotice(`${filteredJobs.length} jobs listed from ${jobs.length} found`)} className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-sm font-bold text-emerald-300 hover:bg-emerald-500/15">Listed {filteredJobs.length}/{jobs.length}</button>
             <button type="button" onClick={stopSearch} className="rounded-2xl border border-rose-500/20 bg-rose-500/10 px-4 py-2 text-sm font-bold text-rose-300 hover:bg-rose-500/15">Stop</button>
@@ -632,6 +700,28 @@ export default function JobsPage({ token }) {
 
         {notice && <button type="button" onClick={() => setNotice('')} className="w-full rounded-2xl border border-fuchsia-500/30 bg-fuchsia-500/10 p-3 text-left text-sm font-bold text-fuchsia-100">{notice}</button>}
         {error && <button type="button" onClick={() => setError('')} className="w-full rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-left text-sm text-rose-200">{error}</button>}
+        {liveSearchLinks.length > 0 && (
+          <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-black uppercase tracking-wider text-blue-200">Live Portal Search Links</p>
+              <button type="button" onClick={() => setLiveSearchLinks([])} className="text-xs font-bold text-slate-300 hover:text-white">Hide</button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {liveSearchLinks.map((item) => (
+                <a
+                  key={item.platform}
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/30 bg-[#0b0f24] px-3 py-1.5 text-xs font-bold text-blue-100 hover:border-fuchsia-400 hover:text-white"
+                >
+                  <span>{item.platform}</span>
+                  <ExternalLink size={13} />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-3 xl:grid-cols-2">
           {jobs.length === 0 ? (
@@ -648,7 +738,7 @@ export default function JobsPage({ token }) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-black text-white hover:text-fuchsia-200">{job.title}</h2>
-                      <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-300">LIVE</span>
+                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-black ${isSampleListing(job) ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>{isSampleListing(job) ? 'SAMPLE' : 'LIVE'}</span>
                     </div>
                     <p className="mt-1 truncate text-xs font-semibold text-slate-400">{job.company} - {job.location || 'Remote'} - {jobPlatform(job)}</p>
                     <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">{job.description}</p>

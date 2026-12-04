@@ -7,6 +7,7 @@ from slowapi.util import get_remote_address
 from app.api import auth, resumes, ats, jobs, applications, followups, analytics, cover_letters, social_posts
 from app.config import get_settings
 from app.database import init_db
+from app.services.selenium_live_search import close_all_live_searches
 
 settings = get_settings()
 limiter = Limiter(key_func=get_remote_address)
@@ -19,6 +20,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
+    allow_origin_regex=r"^https://[a-z0-9-]+\.embarko\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -35,6 +37,20 @@ app.include_router(cover_letters.router, prefix=settings.api_prefix)
 app.include_router(social_posts.router, prefix=settings.api_prefix)
 
 
+@app.get("/")
+def root():
+    return {
+        "success": True,
+        "data": {"service": settings.app_name, "status": "ok", "health": "/health", "docs": "/docs"},
+        "message": "JobBot AI API is running",
+    }
+
+
 @app.get("/health")
 def health_check():
     return {"success": True, "data": {"status": "ok"}, "message": "Service healthy"}
+
+
+@app.on_event("shutdown")
+def close_selenium_browsers():
+    close_all_live_searches()

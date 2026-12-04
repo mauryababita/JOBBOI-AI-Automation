@@ -28,6 +28,10 @@ import SocialJobPostsPage from './pages/SocialJobPostsPage';
 import SavedJobsPage from './pages/SavedJobsPage';
 import SkillGapPage from './pages/SkillGapPage';
 import AutoApplyPage from './pages/AutoApplyPage';
+import CoverLettersPage from './pages/CoverLettersPage';
+import FollowUpsPage from './pages/FollowUpsPage';
+import ResumeVersionsPage from './pages/ResumeVersionsPage';
+import SettingsPage from './pages/SettingsPage';
 
 const workflowItems = [
   { label: 'Resume', icon: FileText, to: '/resume' },
@@ -38,8 +42,11 @@ const workflowItems = [
 
 const resultItems = [
   { label: 'Resume Library', icon: Files, to: '/resume-library' },
+  { label: 'Resume Versions', icon: Activity, to: '/versions' },
   { label: 'Saved Jobs', icon: Bookmark, to: '/saved-jobs' },
   { label: 'Applications', icon: Briefcase, to: '/applications' },
+  { label: 'Cover Letters', icon: FileCheck2, to: '/cover-letters' },
+  { label: 'Follow-ups', icon: BellRing, to: '/follow-ups' },
   { label: 'Dashboard', icon: LayoutDashboard, to: '/' },
   { label: 'Analytics', icon: BarChart3, to: '/analytics' },
   { label: 'Settings', icon: Settings, to: '/settings' },
@@ -147,16 +154,6 @@ function TopBar({ user }) {
   );
 }
 
-function PlaceholderPage({ title, subtitle }) {
-  return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6 shadow-[0_0_40px_rgba(15,23,42,0.35)]">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-fuchsia-300">AutoJob Apply</p>
-      <h1 className="mt-2 text-3xl font-black text-white">{title}</h1>
-      <p className="mt-3 max-w-2xl text-sm text-slate-400">{subtitle}</p>
-    </div>
-  );
-}
-
 function AppLayout({ user, token, onLogout }) {
   return (
     <div className="flex min-h-screen bg-[#050714] text-slate-100">
@@ -175,11 +172,11 @@ function AppLayout({ user, token, onLogout }) {
             <Route path="/auto-apply" element={<AutoApplyPage token={token} user={user} />} />
             <Route path="/saved-jobs" element={<SavedJobsPage token={token} />} />
             <Route path="/applications" element={<AutoApplyPage token={token} user={user} />} />
-            <Route path="/cover-letters" element={<PlaceholderPage title="Cover Letters" subtitle="Generated drafts are saved by job so you can review them before using them." />} />
-            <Route path="/follow-ups" element={<PlaceholderPage title="Follow-ups" subtitle="Schedule reminders and keep response tracking organized by application." />} />
+            <Route path="/cover-letters" element={<CoverLettersPage token={token} />} />
+            <Route path="/follow-ups" element={<FollowUpsPage token={token} />} />
             <Route path="/analytics" element={<AutoJobDashboardPage token={token} />} />
-            <Route path="/versions" element={<PlaceholderPage title="Resume Versions" subtitle="Compare resume versions and ATS-style score improvements over time." />} />
-            <Route path="/settings" element={<PlaceholderPage title="Settings" subtitle="Configure API keys, uploads, safe automation permissions, and source adapter settings." />} />
+            <Route path="/versions" element={<ResumeVersionsPage token={token} />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

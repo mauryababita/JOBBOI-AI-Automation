@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.models.user import User
-from app.schemas import AuthRegisterRequest, AuthLoginRequest, AuthToken
+from app.schemas import AuthRegisterRequest, AuthLoginRequest, ForgotPasswordRequest, AuthToken
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 settings = get_settings()
@@ -18,7 +18,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
 def create_access_token(user_id: int):
-    expire = datetime.utcnow() + timedelta(days=1)
+    expire = datetime.now(timezone.utc) + timedelta(days=1)
     payload = {"sub": str(user_id), "exp": expire}
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
@@ -66,3 +66,13 @@ def login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
 
     token = create_access_token(user.id)
     return {"success": True, "data": {"token": token, "user": {"id": user.id, "email": user.email, "name": user.name}}, "message": "Logged in successfully"}
+
+
+@router.post("/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    _ = db.query(User).filter(User.email == payload.email).first()
+    return {
+        "success": True,
+        "data": {"accepted": True, "email_delivery_configured": False},
+        "message": "Password reset request accepted by backend. Email delivery requires SMTP setup; use Sign Up to create a new account.",
+    }

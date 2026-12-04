@@ -1,3 +1,5 @@
+param([switch]$Local)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
@@ -48,7 +50,7 @@ function Start-LocalApp {
     }
 
     $pythonCommand = Get-LocalPython
-    $pythonCheck = "$pythonCommand -c ""import fastapi, uvicorn, sqlalchemy"""
+    $pythonCheck = "$pythonCommand -c ""import fastapi, uvicorn, sqlalchemy, selenium"""
     $dependenciesReady = $false
     try {
         Invoke-Expression $pythonCheck *> $null
@@ -119,7 +121,7 @@ if (-not (Test-Path ".env")) {
     }
 }
 
-if (Test-DockerReady) {
+if ((Test-DockerReady) -and -not $Local) {
     Write-Host "JobBot AI Docker mode me start ho raha hai..." -ForegroundColor Cyan
     Write-Host "Frontend: http://localhost:5173"
     Write-Host "Backend:  http://127.0.0.1:8001/docs"
@@ -127,6 +129,6 @@ if (Test-DockerReady) {
 
     docker-compose up --build
 } else {
-    Write-Host "Docker ready nahi hai, local mode use kar rahe hain." -ForegroundColor Yellow
+    Write-Host "Local mode use kar rahe hain. Selenium visible Chrome browser ko isi Windows session me kholega." -ForegroundColor Yellow
     Start-LocalApp
 }

@@ -13,7 +13,7 @@ from app.models.social_job_post import SocialJobPost
 from app.models.user import User
 from app.services.cover_letter import cover_letter_service
 from app.services.job_matcher import job_matcher_service
-from app.services.social_job_posts import social_job_post_service
+from app.services.social_job_posts import SOCIAL_POST_PLATFORMS, social_job_post_service
 
 router = APIRouter(prefix="/social-posts", tags=["social-posts"])
 
@@ -216,8 +216,8 @@ def search_social_posts(payload: dict, db: Session = Depends(get_db), user: User
             "posts": results,
             "unsupported_sources": [
                 {
-                    "platform": "LinkedIn normal posts",
-                    "reason": "Direct feed scraping is not enabled. Use manual post import or an approved platform API integration.",
+                    "platform": "Live personal-profile feeds",
+                    "reason": "Direct profile-feed access is not enabled. Search results are demo samples; paste a public post URL and its text into Import Post URL / Text to classify and match a real post against your resume.",
                 }
             ],
             "last_successful_search_at": datetime.utcnow().isoformat(),
@@ -266,7 +266,7 @@ def social_post_filters(user: User = Depends(get_current_user)):
     return {
         "success": True,
         "data": {
-            "platforms": ["LinkedIn", "X", "Company Announcement", "Community Post"],
+            "platforms": SOCIAL_POST_PLATFORMS,
             "source_types": ["Demo Social Feed", "Manual Import", "Social Post"],
             "classifications": [
                 "Structured Job Listing",

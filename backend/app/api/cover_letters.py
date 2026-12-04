@@ -21,6 +21,13 @@ def list_cover_letters(db: Session = Depends(get_db), user: User = Depends(get_c
                     "job_id": letter.job_id,
                     "content": letter.content,
                     "created_at": letter.created_at.isoformat() if letter.created_at else None,
+                    "job": {
+                        "id": letter.job.id,
+                        "title": letter.job.title,
+                        "company": letter.job.company,
+                        "location": letter.job.location,
+                        "source": letter.job.source,
+                    } if letter.job else None,
                 }
                 for letter in letters
             ]
