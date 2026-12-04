@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Briefcase, PlayCircle, Sparkles } from 'lucide-react';
+import { Briefcase, Eye, EyeOff, PlayCircle, Sparkles } from 'lucide-react';
 import { loginUser, registerUser } from '../services/api';
 
 export default function AuthPage({ onAuth }) {
   const [mode, setMode] = useState('login');
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: '',
     email: 'demo@jobbot.ai',
@@ -13,28 +14,36 @@ export default function AuthPage({ onAuth }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    const nextValue = name === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    setForm((current) => ({ ...current, [name]: nextValue }));
+    setSuccess('');
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setLoading(true);
     setError('');
+    setSuccess('');
 
     try {
-      const data = mode === 'login'
-        ? await loginUser({ email: form.email, password: form.password })
-        : await registerUser({
+      if (mode === 'register') {
+        await registerUser({
           name: form.name,
           email: form.email,
           password: form.password,
           phone: form.phone,
           location: form.location,
         });
+        setMode('login');
+        setSuccess('Account created. Log in with your email and password.');
+        return;
+      }
 
+      const data = await loginUser({ email: form.email, password: form.password });
       onAuth(data.data);
     } catch (requestError) {
       setError(requestError.message);
@@ -94,14 +103,19 @@ export default function AuthPage({ onAuth }) {
 
             <label className="block">
               <span className="mb-1 block text-sm font-bold text-slate-400">Password</span>
-              <input type="password" name="password" value={form.password} onChange={handleChange} className={inputClass} placeholder="Password" required />
+              <span className="relative block">
+                <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} className={`${inputClass} pr-12`} placeholder="Password" required />
+                <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-4 text-slate-400 hover:text-white" aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide password' : 'Show password'}>
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </span>
             </label>
 
             {mode === 'register' && (
               <>
                 <label className="block">
                   <span className="mb-1 block text-sm font-bold text-slate-400">Phone</span>
-                  <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="+91 98765 43210" />
+                  <input type="tel" name="phone" value={form.phone} onChange={handleChange} inputMode="numeric" maxLength={10} className={inputClass} placeholder="10-digit mobile number" />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-sm font-bold text-slate-400">Location</span>
@@ -110,6 +124,7 @@ export default function AuthPage({ onAuth }) {
               </>
             )}
 
+            {success && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">{success}</div>}
             {error && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">{error}</div>}
 
             <button type="submit" disabled={loading} className="w-full rounded-2xl bg-gradient-to-r from-fuchsia-600 to-pink-500 px-4 py-3 text-sm font-black text-white transition disabled:cursor-not-allowed disabled:opacity-60">
@@ -119,7 +134,7 @@ export default function AuthPage({ onAuth }) {
 
           <div className="mt-6 text-center text-sm text-slate-400">
             {mode === 'login' ? 'Need an account?' : 'Already have an account?'}
-            <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="ml-2 font-black text-fuchsia-300">
+            <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setSuccess(''); }} className="ml-2 font-black text-fuchsia-300">
               {mode === 'login' ? 'Sign up' : 'Login'}
             </button>
           </div>

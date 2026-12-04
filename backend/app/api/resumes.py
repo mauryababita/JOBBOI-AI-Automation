@@ -1,10 +1,11 @@
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.auth import get_current_user
-from app.config import get_settings
+from app.config import UPLOAD_DIR, get_settings
 from app.database import get_db
 from app.models.resume import Resume
 from app.models.resume_version import ResumeVersion
@@ -34,12 +35,24 @@ async def upload_resume(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if not file.filename.lower().endswith(".pdf"):
+    safe_name = Path(file.filename or "").name
+    if not safe_name or not safe_name.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
 
-    file_path = f"/tmp/{user.id}_{file.filename}"
-    with open(file_path, "wb") as fh:
-        fh.write(await file.read())
+    settings = get_settings()
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded PDF file is empty")
+    if len(content) > settings.max_upload_size_mb * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File exceeds maximum allowed size of {settings.max_upload_size_mb} MB",
+        )
+
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    target_path = UPLOAD_DIR / f"{user.id}_{uuid4().hex[:8]}_{safe_name}"
+    target_path.write_bytes(content)
+    file_path = str(target_path)
 
     extracted_text = resume_parser_service.extract_text_from_pdf(file_path)
     parsed = resume_parser_service.build_structured_resume(extracted_text)
@@ -47,7 +60,7 @@ async def upload_resume(
 
     resume = Resume(
         user_id=user.id,
-        file_name=file.filename,
+        file_name=safe_name,
         file_path=file_path,
         parsed_data=parsed,
         ats_score=ats_result["score"],

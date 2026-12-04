@@ -27,3 +27,10 @@ def test_register_and_login():
     )
     assert login_response.status_code == 200, login_response.text
     assert login_response.json()["data"]["token"]
+
+    reset_response = client.post(
+        "/api/auth/forgot-password",
+        json={"email": "alice@example.com"},
+    )
+    assert reset_response.status_code == 200, reset_response.text
+    assert reset_response.json()["data"]["accepted"] is True

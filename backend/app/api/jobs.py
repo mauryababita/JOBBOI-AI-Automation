@@ -13,6 +13,12 @@ from app.models.saved_job import SavedJob
 from app.models.user import User
 from app.services.cover_letter import cover_letter_service
 from app.services.job_matcher import job_matcher_service
+from app.services.selenium_live_search import (
+    PLATFORM_URLS,
+    build_live_search_urls,
+    close_live_search,
+    open_live_searches,
+)
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -88,12 +94,55 @@ def search_jobs(query: str, location: str | None = None, db: Session = Depends(g
     return {"success": True, "data": {"jobs": response_jobs}, "message": "Jobs retrieved"}
 
 
+@router.post("/live-search")
+def live_search(payload: dict, user: User = Depends(get_current_user)):
+    query = str(payload.get("query") or "").strip()
+    location = str(payload.get("location") or "India").strip()
+    platforms = payload.get("platforms") or list(PLATFORM_URLS)
+    try:
+        targets = build_live_search_urls(query, location, platforms)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        opened = open_live_searches(user.id, query, location, platforms)
+    except RuntimeError:
+        return {
+            "success": True,
+            "data": {"opened": targets, "mode": "browser_tabs"},
+            "message": "Cloud/container mode: open the live portal search links in your browser",
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Selenium browser start nahi ho saka. Backend ko local mode me chalayein aur Google Chrome install rakhein. Details: {exc}",
+        ) from exc
+    return {
+        "success": True,
+        "data": {"opened": opened, "mode": "selenium"},
+        "message": "Live platform search pages opened in Selenium browser",
+    }
+
+
+@router.post("/live-search/close")
+def close_live_search_browser(user: User = Depends(get_current_user)):
+    closed = close_live_search(user.id)
+    return {
+        "success": True,
+        "data": {"closed": closed},
+        "message": "Selenium browser closed" if closed else "No Selenium browser session was open",
+    }
+
+
 def select_jobs_for_search(query: str, location: str | None, candidate_profile: dict) -> list[dict]:
-    query_jobs = demo_job_source.search_jobs(query=query or "", location=location)
-    if not candidate_profile:
-        return query_jobs
+    cleaned_query = (query or "").strip()
+    if cleaned_query:
+        return demo_job_source.search_jobs(query=cleaned_query, location=location)
 
     all_jobs = demo_job_source.search_jobs(query="", location=location)
+    if not candidate_profile:
+        return all_jobs
+
     related_jobs = []
     for job in all_jobs:
         match = job_matcher_service.analyze_match(candidate_profile, job.get("description") or "")
@@ -105,7 +154,7 @@ def select_jobs_for_search(query: str, location: str | None, candidate_profile: 
     if related_jobs:
         return [job for _, job in sorted(related_jobs, key=lambda item: item[0], reverse=True)]
 
-    return query_jobs or all_jobs
+    return all_jobs
 
 
 @router.get("")

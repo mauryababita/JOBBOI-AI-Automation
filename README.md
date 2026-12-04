@@ -68,6 +68,18 @@ The app will be available at:
 - PostgreSQL: localhost:5432
 - Redis: localhost:6379
 
+### Search live job sites with Selenium
+
+The Jobs page has a **Search Live Sites** action. It opens a separate visible Chrome profile and launches the selected platforms' own search pages with the entered query and location. Sign in manually inside that browser if a platform asks. The profile is kept under the current Windows user's `%LOCALAPPDATA%\JobBotAI\SeleniumProfiles` folder; the app does not collect platform passwords.
+
+This browser action opens the portals themselves; it does not scrape or import their job cards into the app. The regular in-app listing search remains demo data until an authorized listings API/feed is connected. Run the backend on Windows rather than in Docker for Selenium, because the browser must open in the user's desktop session:
+
+```powershell
+.\run.ps1 -Local
+```
+
+Close the Selenium window from the Jobs page with **Close browser**. CAPTCHA and MFA, if shown by a portal, must be handled by the user in that browser.
+
 ## Database migrations
 
 ```bash

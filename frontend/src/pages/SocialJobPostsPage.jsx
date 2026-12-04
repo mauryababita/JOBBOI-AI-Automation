@@ -25,7 +25,7 @@ import {
   sendSocialPostFeedback,
 } from '../services/api';
 
-const platforms = ['LinkedIn', 'X', 'Company Announcement', 'Community Post'];
+const platforms = ['Naukri', 'LinkedIn', 'Indeed', 'Glassdoor', 'TimesJobs', 'Shine.com', 'Foundit', 'Internshala', 'WorkIndia', 'Job Hai', 'Apna', 'X', 'Company Announcement', 'Community Post'];
 const classifications = [
   'Recruiter / HR Job Post',
   'Company Hiring Announcement',

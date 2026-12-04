@@ -14,6 +14,10 @@ class AuthLoginRequest(BaseModel):
     password: str = Field(..., min_length=6)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
 class AuthToken(BaseModel):
     access_token: str
     token_type: str = "bearer"

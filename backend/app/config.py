@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,7 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6379/0")
     jwt_secret: str = Field(default="change-me-in-production")
     jwt_algorithm: str = "HS256"
-    upload_dir: str = Field(default="/tmp/jobbot_uploads")
+    upload_dir: str = Field(default="uploads")
     openai_api_key: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     max_upload_size_mb: int = 10
@@ -42,5 +43,17 @@ def get_settings() -> Settings:
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-UPLOAD_DIR = Path(get_settings().upload_dir)
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def resolve_upload_dir() -> Path:
+    raw = get_settings().upload_dir
+    if os.name == "nt" and raw.startswith(("/tmp/", "/tmp", "/app/")):
+        target = BASE_DIR / "uploads"
+    else:
+        path = Path(raw)
+        target = path if path.is_absolute() else (BASE_DIR / path)
+    target.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+UPLOAD_DIR = resolve_upload_dir()

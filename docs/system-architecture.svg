@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="640" viewBox="0 0 1040 640" role="img" aria-label="JobBot AI System Architecture Diagram">
+  <defs>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d946ef"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowPink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e879f9"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1040" height="640" rx="20" fill="#050714"/>
+  <rect x="1" y="1" width="1038" height="638" rx="19" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="32" y="38" fill="#f0abfc" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2">JOBBOT AI • AUTOJOB APPLY</text>
+  <text x="32" y="66" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="22" font-weight="800">System Architecture Diagram</text>
+  <rect x="780" y="32" width="228" height="32" rx="16" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.4"/>
+  <text x="802" y="53" fill="#6ee7b7" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700">Human-in-the-Loop Safe OS</text>
+
+  <!-- Column 1: Frontend Client -->
+  <rect x="28" y="96" width="240" height="410" rx="18" fill="#0b0f24" stroke="#d946ef" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="28" y="96" width="240" height="6" rx="3" fill="url(#accentBar)"/>
+  <text x="46" y="128" fill="#f0abfc" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">CLIENT LAYER (:5173)</text>
+  <text x="46" y="150" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="800">React 18 + Vite + Tailwind</text>
+
+  <rect x="44" y="170" width="208" height="72" rx="12" fill="#11152d" stroke="#334155"/>
+  <text x="58" y="194" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">App Shell &amp; Router</text>
+  <text x="58" y="213" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">App.jsx • Sidebar + TopBar</text>
+  <text x="58" y="230" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">Auth Token (localStorage)</text>
+
+  <rect x="44" y="254" width="208" height="146" rx="12" fill="#11152d" stroke="#334155"/>
+  <text x="58" y="278" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Pages (13 Views)</text>
+  <text x="58" y="298" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">• Dashboard / Analytics</text>
+  <text x="58" y="316" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">• Resume / Library / Versions</text>
+  <text x="58" y="334" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">• Search Jobs / Saved / Skill Gap</text>
+  <text x="58" y="352" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">• Social Job Posts</text>
+  <text x="58" y="370" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">• Auto Apply / Cover Letters</text>
+  <text x="58" y="388" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">• Follow-ups / Settings</text>
+
+  <rect x="44" y="412" width="208" height="76" rx="12" fill="#061331" stroke="#3b82f6" stroke-opacity="0.5"/>
+  <text x="58" y="436" fill="#93c5fd" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">API Client Layer</text>
+  <text x="58" y="455" fill="#dbeafe" font-family="Consolas, monospace" font-size="11">frontend/src/services/api.js</text>
+  <text x="58" y="473" fill="#93c5fd" font-family="Inter, Segoe UI, sans-serif" font-size="11">Bearer JWT • 401 auto-logout</text>
+
+  <!-- Arrow Client -> Backend -->
+  <line x1="268" y1="300" x2="328" y2="300" stroke="#e879f9" stroke-width="2.5" marker-end="url(#arrowPink)"/>
+  <text x="274" y="288" fill="#f0abfc" font-family="Consolas, monospace" font-size="11">HTTP/JSON</text>
+
+  <!-- Column 2: FastAPI Backend -->
+  <rect x="332" y="96" width="388" height="410" rx="18" fill="#0b0f24" stroke="#3b82f6" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="332" y="96" width="388" height="6" rx="3" fill="url(#accentBar)"/>
+  <text x="350" y="128" fill="#93c5fd" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">API &amp; DOMAIN LAYER (:8001 / :8000)</text>
+  <text x="350" y="150" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="800">FastAPI + SlowAPI + SQLAlchemy 2.0</text>
+
+  <!-- Routers Box -->
+  <rect x="348" y="168" width="356" height="96" rx="12" fill="#11152d" stroke="#334155"/>
+  <text x="364" y="191" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">9 REST Routers (/api/* + /health)</text>
+  <text x="364" y="212" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">/auth   /resumes   /ats   /jobs</text>
+  <text x="364" y="230" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">/social-posts   /applications   /followups</text>
+  <text x="364" y="248" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">/cover-letters  /analytics</text>
+
+  <!-- Services Box -->
+  <rect x="348" y="276" width="356" height="122" rx="12" fill="#11152d" stroke="#334155"/>
+  <text x="364" y="299" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700">Core Services (backend/app/services/)</text>
+  <text x="364" y="320" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">resume_parser.py    → pypdf / PyMuPDF</text>
+  <text x="364" y="338" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">ats_engine.py       → 9-category 100pt score</text>
+  <text x="364" y="356" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">job_matcher.py      → skill gap &amp; match %</text>
+  <text x="364" y="374" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">cover_letter.py     → OpenAI / fallback draft</text>
+  <text x="364" y="392" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">social_job_posts.py • selenium_live_search.py</text>
+
+  <!-- Job Adapters + Config -->
+  <rect x="348" y="410" width="172" height="78" rx="12" fill="#061331" stroke="#3b82f6" stroke-opacity="0.45"/>
+  <text x="362" y="434" fill="#93c5fd" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700">Job Source Adapters</text>
+  <text x="362" y="454" fill="#dbeafe" font-family="Consolas, monospace" font-size="11">job_sources/base.py</text>
+  <text x="362" y="472" fill="#dbeafe" font-family="Consolas, monospace" font-size="11">job_sources/demo.py</text>
+
+  <rect x="532" y="410" width="172" height="78" rx="12" fill="#061331" stroke="#d946ef" stroke-opacity="0.45"/>
+  <text x="546" y="434" fill="#f0abfc" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700">Config &amp; Uploads</text>
+  <text x="546" y="454" fill="#fae8ff" font-family="Consolas, monospace" font-size="11">config.py (Pydantic)</text>
+  <text x="546" y="472" fill="#fae8ff" font-family="Consolas, monospace" font-size="11">backend/uploads/*.pdf</text>
+
+  <!-- Arrows Backend -> Persistence & External -->
+  <line x1="720" y1="190" x2="778" y2="190" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <line x1="720" y1="330" x2="778" y2="330" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowEmerald)"/>
+  <line x1="720" y1="450" x2="778" y2="450" stroke="#e879f9" stroke-width="2.5" marker-end="url(#arrowPink)"/>
+
+  <!-- Column 3: Data, Infra & Desktop Automation -->
+  <rect x="784" y="96" width="228" height="170" rx="18" fill="#0b0f24" stroke="#3b82f6" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="802" y="126" fill="#93c5fd" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">PERSISTENCE (9 TABLES)</text>
+  <text x="802" y="148" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="800">SQLite / PostgreSQL 16</text>
+  <text x="802" y="172" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">users, resumes,</text>
+  <text x="802" y="190" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">resume_versions, jobs,</text>
+  <text x="802" y="208" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">saved_jobs, social_job_posts,</text>
+  <text x="802" y="226" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">applications, cover_letters,</text>
+  <text x="802" y="244" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">followups</text>
+
+  <rect x="784" y="280" width="228" height="106" rx="18" fill="#0b0f24" stroke="#10b981" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="802" y="308" fill="#6ee7b7" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">DESKTOP AUTOMATION</text>
+  <text x="802" y="330" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800">Visible Chrome (Selenium)</text>
+  <text x="802" y="350" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">11 Portals • Windows Local Mode</text>
+  <text x="802" y="368" fill="#6ee7b7" font-family="Inter, Segoe UI, sans-serif" font-size="11">User handles Login/CAPTCHA/MFA</text>
+
+  <rect x="784" y="400" width="228" height="106" rx="18" fill="#0b0f24" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="802" y="428" fill="#fcd34d" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">CACHE &amp; AI SERVICES</text>
+  <text x="802" y="450" fill="#ffffff" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800">Redis 7 + OpenAI API</text>
+  <text x="802" y="470" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">Optional OpenAI key (fallback</text>
+  <text x="802" y="488" fill="#cbd5e1" font-family="Inter, Segoe UI, sans-serif" font-size="11">templates built in)</text>
+
+  <!-- Bottom Bar: Application State Pipeline -->
+  <rect x="28" y="528" width="984" height="84" rx="16" fill="#0b0f24" stroke="#334155" stroke-width="1.5"/>
+  <text x="48" y="554" fill="#94a3b8" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">HUMAN-IN-THE-LOOP APPLICATION STATE MACHINE</text>
+
+  <rect x="48" y="566" width="180" height="32" rx="16" fill="#1e293b"/>
+  <text x="86" y="587" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12" font-weight="700">1. DISCOVERED</text>
+  <line x1="232" y1="582" x2="266" y2="582" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <rect x="272" y="566" width="248" height="32" rx="16" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-opacity="0.4"/>
+  <text x="290" y="587" fill="#fde68a" font-family="Consolas, monospace" font-size="12" font-weight="700">2. APPLICATION_STARTED</text>
+  <line x1="524" y1="582" x2="558" y2="582" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <rect x="564" y="566" width="210" height="32" rx="16" fill="#3b82f6" fill-opacity="0.18" stroke="#3b82f6" stroke-opacity="0.45"/>
+  <text x="588" y="587" fill="#bfdbfe" font-family="Consolas, monospace" font-size="12" font-weight="700">3. READY_TO_APPLY</text>
+  <line x1="778" y1="582" x2="812" y2="582" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+
+  <rect x="818" y="566" width="174" height="32" rx="16" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-opacity="0.45"/>
+  <text x="846" y="587" fill="#a7f3d0" font-family="Consolas, monospace" font-size="12" font-weight="700">4. SUBMITTED</text>
+</svg>
