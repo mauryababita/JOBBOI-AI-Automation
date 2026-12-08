@@ -68,11 +68,18 @@ The app will be available at:
 - PostgreSQL: localhost:5432
 - Redis: localhost:6379
 
-### Search live job sites with Selenium
+In local mode, password reset codes are shown in the reset screen when SMTP is
+not configured. For emailed reset links, set `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and `FRONTEND_URL` in `.env`.
+Keep `DEBUG=false` outside local development.
 
-The Jobs page has a **Search Live Sites** action. It opens a separate visible Chrome profile and launches the selected platforms' own search pages with the entered query and location. Sign in manually inside that browser if a platform asks. The profile is kept under the current Windows user's `%LOCALAPPDATA%\JobBotAI\SeleniumProfiles` folder; the app does not collect platform passwords.
+### Live job search
 
-This browser action opens the portals themselves; it does not scrape or import their job cards into the app. The regular in-app listing search remains demo data until an authorized listings API/feed is connected. Run the backend on Windows rather than in Docker for Selenium, because the browser must open in the user's desktop session:
+**Search Live Jobs** queries live public feeds (Remotive, Arbeitnow, Himalayas) and ranks returned listings against the latest uploaded resume. Demo records are not mixed into live search results.
+
+Optional aggregators can broaden coverage. Set `RAPIDAPI_KEY` to enable JSearch, which aggregates listings from public job sites, or set `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` to enable Adzuna search. Set `ADZUNA_COUNTRY` to the two-letter country code (defaults to `in`). Keep these values in the backend `.env`; never put them in frontend code. Provider quotas and attribution terms apply.
+
+**Open Live Sites** launches selected portal search pages in a separate visible Chrome profile. It does not import portal results into the app. The profile is kept under the current Windows user's `%LOCALAPPDATA%\JobBotAI\SeleniumProfiles` folder; the app does not collect platform passwords. Run the backend on Windows rather than in Docker for this browser action:
 
 ```powershell
 .\run.ps1 -Local
@@ -93,5 +100,5 @@ This project ships with a working local scaffold and the main application flow i
 ## Notes
 
 - The app purposely stops before submitting when CAPTCHA or MFA appears.
-- Demo job sources are included for non-external testing.
-- Real job-site adapters are implemented as modular interfaces and can be expanded under the backend job source package.
+- Demo job sources remain available for development but are excluded from live search responses.
+- Additional permitted job feeds can be added under the backend job source package.

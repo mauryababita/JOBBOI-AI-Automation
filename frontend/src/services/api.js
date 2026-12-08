@@ -58,6 +58,13 @@ export function requestPasswordReset({ email }) {
   });
 }
 
+export function resetPassword({ token, newPassword }) {
+  return apiRequest('/api/auth/reset-password', {
+    method: 'POST',
+    body: { token, new_password: newPassword },
+  });
+}
+
 export function searchJobs({ query, location, token }) {
   const params = new URLSearchParams({ query });
   if (location) params.set('location', location);
@@ -205,10 +212,14 @@ export function uploadResume({ file, token }) {
   });
 }
 
-export function analyzeResume({ resumeId, token }) {
+export function analyzeResume({ resumeId, targetRole, jobDescription, token }) {
+  const body = {};
+  if (targetRole) body.target_role = targetRole;
+  if (jobDescription) body.job_description = jobDescription;
   return apiRequest(`/api/ats/analyze/${resumeId}`, {
     method: 'POST',
     token,
+    body: Object.keys(body).length ? body : undefined,
   });
 }
 

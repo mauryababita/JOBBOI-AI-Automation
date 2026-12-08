@@ -1,0 +1,10 @@
+INFO:     127.0.0.1:61415 - "OPTIONS /api/analytics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63510 - "OPTIONS /api/analytics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61415 - "GET /api/analytics HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:61415 - "GET /api/analytics HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:51340 - "OPTIONS /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51340 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:56478 - "OPTIONS /api/auth/forgot-password HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56478 - "POST /api/auth/forgot-password HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65523 - "POST /api/auth/forgot-password HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65523 - "POST /api/auth/forgot-password HTTP/1.1" 200 OK

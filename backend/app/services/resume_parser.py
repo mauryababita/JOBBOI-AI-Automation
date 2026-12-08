@@ -1,4 +1,7 @@
+import html
 import re
+import zipfile
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 
@@ -9,11 +12,14 @@ from app.schemas.resume import ResumeExtraction
 
 
 class ResumeParserService:
+    DOCX_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    PACKAGE_REL_NS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+    PARSER_VERSION = 4
     SECTION_HEADINGS = {
         "summary", "professional summary", "profile", "objective", "career objective",
-        "skills", "technical skills", "soft skills", "core skills", "key skills",
-        "education", "academic background", "qualification", "qualifications",
-        "experience", "work experience", "professional experience", "employment",
+        "skills", "technical skills", "soft skills", "core skills", "key skills", "competencies", "areas of expertise",
+        "education", "academic background", "academic qualifications", "education and training", "academics", "qualification", "qualifications",
+        "experience", "work experience", "relevant experience", "work history", "career history", "professional background", "professional experience", "employment", "employment history",
         "internship", "internships", "training", "industrial training",
         "project", "projects", "academic project", "academic projects",
         "personal project", "personal projects", "major project", "major projects",
@@ -32,7 +38,23 @@ class ResumeParserService:
             text_chunks = []
             with fitz.open(file_path) as document:
                 for page in document:
-                    text_chunks.append(page.get_text("text"))
+                    page_text = page.get_text("text") or ""
+                    if len(page_text.strip()) < 20:
+                        try:
+                            ocr_page = page.get_textpage_ocr(language="eng")
+                            page_text = ocr_page.extractText() or page_text
+                        except Exception:
+                            # OCR is optional on developer machines; the caller
+                            # reports a clear error if the PDF still has no text.
+                            pass
+                    annotation_urls = [
+                        link.get("uri", "").strip()
+                        for link in page.get_links()
+                        if str(link.get("uri", "")).strip().lower().startswith(("http://", "https://"))
+                    ]
+                    if annotation_urls:
+                        page_text += "\n" + "\n".join(annotation_urls)
+                    text_chunks.append(page_text)
             return "\n".join(text_chunks)
         except ImportError:
             from pypdf import PdfReader
@@ -41,26 +63,115 @@ class ResumeParserService:
             text_chunks = []
             for page in reader.pages:
                 page_text = page.extract_text() or ""
+                annotation_urls = []
+                for annotation in page.get("/Annots", []):
+                    action = annotation.get_object().get("/A")
+                    uri = action.get("/URI") if action else None
+                    if uri and str(uri).lower().startswith(("http://", "https://")):
+                        annotation_urls.append(str(uri))
+                if annotation_urls:
+                    page_text += "\n" + "\n".join(annotation_urls)
                 text_chunks.append(page_text)
             return "\n".join(text_chunks)
+
+    def extract_text_from_docx(self, file_path: str) -> str:
+        text_chunks = []
+        with zipfile.ZipFile(file_path) as document:
+            document_parts = [
+                name for name in document.namelist()
+                if name == "word/document.xml"
+                or re.fullmatch(r"word/(?:header|footer)\d+\.xml", name)
+            ]
+            all_names = set(document.namelist())
+            for name in document_parts:
+                root = ET.fromstring(document.read(name))
+                for paragraph in root.iter(f"{self.DOCX_NS}p"):
+                    parts = []
+                    for node in paragraph.iter():
+                        if node.tag == f"{self.DOCX_NS}t" and node.text:
+                            parts.append(node.text)
+                        elif node.tag == f"{self.DOCX_NS}tab":
+                            parts.append(" ")
+                    line = "".join(parts).strip()
+                    if line:
+                        text_chunks.append(line)
+                relationship_name = f"{name.rsplit('/', 1)[0]}/_rels/{name.rsplit('/', 1)[-1]}.rels"
+                if relationship_name in all_names:
+                    relationship_root = ET.fromstring(document.read(relationship_name))
+                    for relationship in relationship_root.iter(f"{self.PACKAGE_REL_NS}Relationship"):
+                        target = relationship.attrib.get("Target", "").strip()
+                        if relationship.attrib.get("TargetMode") == "External" and target.lower().startswith(("http://", "https://")):
+                            text_chunks.append(target)
+        return "\n".join(text_chunks)
+
+    def extract_text_from_txt(self, file_path: str) -> str:
+        content = Path(file_path).read_bytes()
+        for encoding in ("utf-8-sig", "utf-8", "cp1252"):
+            try:
+                return content.decode(encoding)
+            except UnicodeDecodeError:
+                continue
+        return content.decode("utf-8", errors="replace")
+
+    def extract_text_from_rtf(self, file_path: str) -> str:
+        content = self.extract_text_from_txt(file_path)
+        content = re.sub(r"\\'[0-9a-fA-F]{2}", " ", content)
+        content = re.sub(r"\\(?:par|line)\b\s?", "\n", content, flags=re.IGNORECASE)
+        content = re.sub(r"\\tab\b\s?", " ", content, flags=re.IGNORECASE)
+        content = re.sub(r"\\[a-zA-Z]+-?\d*\s?", " ", content)
+        return re.sub(r"[{}]", " ", content).replace(r"\~", " ").replace(r"\_", "-")
+
+    def extract_text_from_image(self, file_path: str) -> str:
+        import fitz
+
+        text_chunks = []
+        with fitz.open(file_path) as document:
+            for page in document:
+                ocr_page = page.get_textpage_ocr(language="eng")
+                text_chunks.append(ocr_page.extractText() or "")
+        return "\n".join(text_chunks)
+
+    def parse_file(self, file_path: str) -> dict:
+        extension = Path(file_path).suffix.lower()
+        extractors = {
+            ".pdf": self.extract_text_from_pdf,
+            ".docx": self.extract_text_from_docx,
+            ".rtf": self.extract_text_from_rtf,
+            ".txt": self.extract_text_from_txt,
+            ".png": self.extract_text_from_image,
+            ".jpg": self.extract_text_from_image,
+            ".jpeg": self.extract_text_from_image,
+        }
+        extractor = extractors.get(extension)
+        if not extractor:
+            raise ValueError("Unsupported resume file type")
+        extracted_text = extractor(file_path)
+        if len("".join(char for char in extracted_text if char.isalnum())) < 20:
+            raise ValueError("No readable resume text was found; check the file or OCR setup")
+        parsed = self.build_structured_resume(extracted_text)
+        parsed["_parser_version"] = self.PARSER_VERSION
+        return parsed
 
     def clean_text(self, text: str) -> str:
         return re.sub(r"\s+", " ", text).strip()
 
     def build_structured_resume(self, raw_text: str) -> dict:
+        raw_text = html.unescape(raw_text or "")
         text = self.clean_text(raw_text)
-        skills = self._extract_skill_keywords(text)
+        skills = sorted(set(self._extract_skill_keywords(text) + self._extract_skill_items(raw_text)))
         technical_skills = self._extract_skill_keywords(text, technical_only=True)
         candidate = {
-            "raw_text": text,
-            "name": self._extract_name(text),
+            "_parser_version": self.PARSER_VERSION,
+            "raw_text": raw_text,
+            "name": self._extract_name(raw_text),
             "email": self._extract_email(text),
             "phone": self._extract_phone(text),
             "location": self._extract_location(text),
+            "links": self._extract_links(text),
             "summary": self._extract_summary(raw_text),
             "skills": skills,
             "technical_skills": technical_skills,
-            "soft_skills": ["Communication", "Teamwork", "Leadership"],
+            "soft_skills": self._extract_soft_skills(text),
             "education": self._extract_education(raw_text),
             "experience": self._extract_experience(raw_text),
             "projects": self._extract_projects(raw_text),
@@ -81,9 +192,53 @@ class ResumeParserService:
             pass
         return candidate
 
+    def _extract_skill_items(self, raw_text: str) -> list[str]:
+        section = self._extract_section_text(raw_text, [
+            "skills", "technical skills", "core skills", "key skills", "competencies", "areas of expertise",
+        ])
+        items = []
+        if section:
+            lines = section.splitlines()
+        else:
+            category_labels = ("skills", "competenc", "expertise", "technical", "customer service", "proficienc", "tools", "systems", "strengths")
+            lines = []
+            for line in raw_text.splitlines():
+                heading, content = self._split_inline_heading(line)
+                normalized = self._normalize_heading(heading)
+                if self._heading_matches(normalized, self.SECTION_HEADINGS):
+                    break
+                if content and any(label in normalized for label in category_labels):
+                    lines.append(content)
+
+        for line in lines:
+            clean = re.sub(r"^[\s\-*\u2022\u25cf\u25aa\u2013\u2014]+", "", line).strip()
+            if not clean:
+                continue
+            clean = re.sub(r"^(?:technical|professional|core|key)?\s*(?:skills|competencies|expertise)\s*[:\-]\s*", "", clean, flags=re.IGNORECASE)
+            pieces = re.split(r"[,;|/]", clean)
+            for piece in pieces:
+                value = re.sub(r"\s+", " ", piece).strip(" .:-")
+                if 2 <= len(value) <= 60 and len(value.split()) <= 8:
+                    items.append(value)
+        return list(dict.fromkeys(items))[:60]
+
     def _extract_name(self, text: str) -> str | None:
-        match = re.search(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b", text)
-        return match.group(0) if match else None
+        for line in text.splitlines()[:10]:
+            candidate = re.split(r"\s*[|•·●]\s*", line, maxsplit=1)[0]
+            candidate = re.sub(r"^[\s\-*\u2022\u25cf\u25aa\u2013\u2014]+", "", candidate).strip()
+            if not candidate or re.search(r"@|https?://|www\.|\d", candidate, re.IGNORECASE):
+                continue
+            if self._heading_matches(self._normalize_heading(candidate), self.SECTION_HEADINGS):
+                continue
+            words = re.findall(r"[A-Za-z][A-Za-z'’-]*", candidate)
+            role_terms = {"developer", "engineer", "analyst", "designer", "manager", "student", "resume", "curriculum", "vitae"}
+            if (
+                2 <= len(words) <= 4
+                and all(word[0].isupper() for word in words)
+                and not role_terms.intersection(word.lower() for word in words)
+            ):
+                return " ".join(words)
+        return None
 
     def _extract_email(self, text: str) -> str | None:
         match = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text)
@@ -107,8 +262,45 @@ class ResumeParserService:
         summary = self._extract_section_text(text, ["summary", "professional summary", "profile", "objective"])
         if summary:
             return self.clean_text(summary)[:350]
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", self.clean_text(text)) if s.strip()]
-        return sentences[0][:250] if sentences else None
+
+        intro_lines = []
+        for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+            if len(intro_lines) >= 3 or sum(len(item.split()) for item in intro_lines) >= 60:
+                break
+            heading_part, content_part = self._split_inline_heading(line)
+            if self._heading_matches(self._normalize_heading(heading_part), self.SECTION_HEADINGS):
+                break
+            candidate = content_part.strip() if content_part else line.strip()
+            if not candidate or re.search(r"@|https?://|www\.|\+?\d[\d\s()\-]{7,}", candidate):
+                continue
+            words = re.findall(r"\b[A-Za-z][A-Za-z+#.\-]*\b", candidate)
+            if len(words) >= 6:
+                intro_lines.append(candidate)
+        intro = self.clean_text(" ".join(intro_lines))
+        if len(intro.split()) >= 12:
+            return intro[:350]
+        return None
+
+    def _extract_links(self, text: str) -> dict:
+        linkedin = re.search(r"(?:https?://)?(?:[\w-]+\.)?linkedin\.com/(?:in|pub)/[^\s<>\]\[(){}\"']+", text, re.IGNORECASE)
+        github = re.search(r"(?:https?://)?(?:www\.)?github\.com/[^\s<>\]\[(){}\"']+", text, re.IGNORECASE)
+        clean_url = lambda match: match.group(0).rstrip(".,;:!?") if match else None
+        return {
+            "linkedin": clean_url(linkedin),
+            "github": clean_url(github),
+        }
+
+    def _extract_soft_skills(self, text: str) -> list[str]:
+        candidates = [
+            "Communication", "Teamwork", "Leadership", "Problem Solving",
+            "Collaboration", "Agile", "Scrum", "Mentoring", "Stakeholder Management",
+        ]
+        lowered = text.lower()
+        return [
+            skill
+            for skill in candidates
+            if re.search(r"(?<![a-z0-9])" + re.escape(skill.lower()) + r"(?![a-z0-9])", lowered)
+        ]
 
     def _extract_skill_keywords(self, text: str, technical_only: bool = False) -> list[str]:
         skills = [
@@ -125,18 +317,26 @@ class ResumeParserService:
         lowered = text.lower()
         matches = []
         for skill in skills:
-            if skill.lower() in lowered:
+            pattern = r"(?<![a-z0-9])" + re.escape(skill.lower()) + r"(?![a-z0-9])"
+            if re.search(pattern, lowered):
                 matches.append(skill)
         if technical_only:
             return matches
         return sorted(set(matches))
 
     def _extract_education(self, text: str) -> list[dict]:
-        items = self._extract_text_items(text, ["education", "academic background", "qualification", "qualifications"])
+        items = self._extract_text_items(text, [
+            "education", "academic background", "academic qualifications", "education and training",
+            "academics", "qualification", "qualifications",
+        ])
         return [{"details": item} for item in items]
 
     def _extract_experience(self, text: str) -> list[dict]:
-        section = self._extract_section_text(text, ["experience", "work experience", "professional experience", "employment", "internship", "internships"])
+        section = self._extract_section_text(text, [
+            "experience", "work experience", "relevant experience", "work history", "career history",
+            "professional background", "professional experience", "employment", "employment history",
+            "internship", "internships",
+        ])
         if not section:
             return []
 
@@ -471,7 +671,7 @@ class ResumeParserService:
         return match.group(1), match.group(2).strip() or None
 
     def _heading_matches(self, normalized: str, targets: set[str]) -> bool:
-        if normalized in targets:
+        if normalized in targets or any(normalized == f"{target}s" for target in targets):
             return True
         return any(
             normalized.startswith(f"{target} ")

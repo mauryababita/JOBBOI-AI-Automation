@@ -1,10 +1,51 @@
 import re
+from datetime import date
 
 from app.job_sources.base import JobSourceAdapter
 
 
 class DemoJobSourceAdapter(JobSourceAdapter):
     source_name = "DEMO"
+
+    DEMO_PLATFORMS = (
+        "Remotive", "Arbeitnow", "Himalayas",
+        "Naukri", "LinkedIn", "Indeed", "Glassdoor", "TimesJobs", "Shine.com",
+        "Foundit", "Internshala", "WorkIndia", "Job Hai", "Apna",
+    )
+    ROLE_SAMPLES = (
+        ("Frontend Developer", "React, JavaScript, TypeScript, HTML, CSS, accessibility, responsive design, Git", "INR 6-12 LPA", "0-3 years", "Full-time"),
+        ("Backend Developer", "Python, Java, Node.js, REST API, SQL, PostgreSQL, Docker, Git", "INR 7-15 LPA", "0-3 years", "Full-time"),
+        ("Full Stack Developer", "React, JavaScript, Python, Node.js, REST API, SQL, MongoDB, Git", "INR 8-16 LPA", "0-3 years", "Full-time"),
+        ("Data Analyst", "SQL, Excel, Python, Power BI, Tableau, data cleaning, dashboards, reporting", "INR 5-12 LPA", "0-3 years", "Full-time"),
+        ("Data Scientist", "Python, SQL, Pandas, NumPy, statistics, machine learning, Scikit-learn, visualization", "INR 8-18 LPA", "1-4 years", "Full-time"),
+        ("Machine Learning Engineer", "Python, machine learning, deep learning, PyTorch, TensorFlow, model deployment, MLOps", "INR 10-22 LPA", "1-5 years", "Full-time"),
+        ("QA Automation Engineer", "QA, software testing, Selenium, Playwright, API testing, Python, test automation, CI/CD", "INR 6-14 LPA", "0-4 years", "Full-time"),
+        ("DevOps Engineer", "Linux, AWS, Azure, Docker, Kubernetes, Terraform, CI/CD, monitoring, Python", "INR 8-20 LPA", "1-5 years", "Full-time"),
+        ("UI UX Designer", "UI, UX, Figma, wireframes, prototyping, user research, usability testing, design systems", "INR 5-15 LPA", "0-4 years", "Full-time"),
+        ("Graphic Designer", "graphic design, Adobe Photoshop, Illustrator, InDesign, branding, typography, social media", "INR 3-10 LPA", "0-4 years", "Full-time"),
+        ("Digital Marketing Specialist", "digital marketing, SEO, SEM, Google Ads, social media, analytics, content strategy", "INR 4-12 LPA", "0-4 years", "Full-time"),
+        ("Content Writer", "content writing, copywriting, editing, SEO, research, blog writing, communication", "INR 3-9 LPA", "0-3 years", "Full-time"),
+        ("Sales Executive", "sales, lead generation, CRM, negotiation, customer relationship, communication, revenue growth", "INR 3-12 LPA", "0-4 years", "Full-time"),
+        ("HR Recruiter", "human resources, recruitment, talent acquisition, sourcing, interviewing, onboarding, ATS", "INR 4-10 LPA", "0-4 years", "Full-time"),
+        ("Accountant", "accounting, bookkeeping, GST, Tally, financial statements, accounts payable, Excel, reconciliation", "INR 3-10 LPA", "0-4 years", "Full-time"),
+        ("Financial Analyst", "financial analysis, budgeting, forecasting, Excel, financial modeling, accounting, reporting", "INR 6-16 LPA", "1-5 years", "Full-time"),
+        ("Customer Support Executive", "customer support, customer service, communication, ticketing, problem solving, CRM", "INR 3-8 LPA", "Fresher", "Full-time"),
+        ("Operations Executive", "operations, process improvement, logistics, Excel, coordination, inventory, reporting", "INR 3-9 LPA", "0-4 years", "Full-time"),
+        ("Project Manager", "project management, Agile, Scrum, Jira, planning, stakeholder management, delivery, risk management", "INR 10-24 LPA", "3-7 years", "Full-time"),
+        ("Business Analyst", "business analysis, requirements, SQL, Excel, documentation, stakeholder management, process mapping", "INR 6-16 LPA", "1-5 years", "Full-time"),
+        ("Teacher", "teaching, lesson planning, classroom management, curriculum, communication, student assessment", "INR 3-9 LPA", "Fresher", "Full-time"),
+        ("Healthcare Assistant", "healthcare, patient care, clinical support, communication, documentation, safety", "INR 3-8 LPA", "Fresher", "Full-time"),
+        ("Legal Associate", "legal research, contracts, compliance, documentation, drafting, communication", "INR 4-12 LPA", "0-4 years", "Full-time"),
+        ("Data Entry Operator", "data entry, typing, MS Excel, documentation, record keeping, attention to detail", "INR 2-5 LPA", "Fresher", "Full-time"),
+    )
+
+    _query_equivalents = {
+        "frontend": ("frontend", "front end", "ui"),
+        "backend": ("backend", "back end", "server side"),
+        "fullstack": ("fullstack", "full stack"),
+        "nodejs": ("nodejs", "node.js"),
+        "qa": ("qa", "quality assurance", "test engineer", "automation test"),
+    }
 
     def search_jobs(self, query: str, location: str | None = None, page: int = 1):
         jobs = self._platform_jobs(location)
@@ -30,7 +71,7 @@ class DemoJobSourceAdapter(JobSourceAdapter):
 
     def _platform_jobs(self, location: str | None = None) -> list[dict]:
         selected_location = location or "India"
-        return [
+        curated_jobs = [
             self._job("Naukri", "naukri-python-1", "Fresher Python Developer", "StarterStack", selected_location, "Entry-level role for freshers with Python, SQL, HTML, CSS, Git, and REST API fundamentals.", "INR 4-7 LPA", "0-1 years", "Full-time", "2026-10-08"),
             self._job("Naukri", "naukri-fastapi-2", "FastAPI Backend Developer", "CloudNest", selected_location, "Requirements: Python, FastAPI, PostgreSQL, REST API, Docker, Git, SQLAlchemy, and Redis.", "INR 8-14 LPA", "1-3 years", "Full-time", "2026-10-07"),
             self._job("Naukri", "naukri-react-3", "React Python Full Stack Engineer", "PixelBridge", selected_location, "Build dashboards with React, JavaScript, Python APIs, PostgreSQL, Tailwind, Docker, and Git.", "INR 10-18 LPA", "1-3 years", "Full-time", "2026-10-06"),
@@ -59,6 +100,29 @@ class DemoJobSourceAdapter(JobSourceAdapter):
             self._job("Job Hai", "jobhai-backend-1", "Backend Developer", "Digital Works India", selected_location, "Requirements: Python, Django, REST API, SQL, PostgreSQL, and Git. Build and maintain backend services.", "INR 25-45K per month", "1-3 years", "Full-time", "2026-10-09"),
             self._job("Apna", "apna-fullstack-1", "Full Stack Developer", "BrightApps Technologies", selected_location, "Requirements: React, JavaScript, Node.js, SQL, REST API, Git, and responsive web development.", "INR 30-55K per month", "1-3 years", "Full-time", "2026-10-09"),
         ]
+        return curated_jobs + self._cross_platform_role_samples(selected_location)
+
+    def _cross_platform_role_samples(self, location: str) -> list[dict]:
+        jobs = []
+        posted_at = date.today().isoformat()
+        for platform in self.DEMO_PLATFORMS:
+            platform_key = re.sub(r"[^a-z0-9]+", "", platform.lower())
+            for index, (title, skills, salary, experience, employment_type) in enumerate(self.ROLE_SAMPLES, start=1):
+                remote = index in {3, 5, 6, 9, 11, 12, 20}
+                job_location = "Remote" if remote else location
+                jobs.append(self._job(
+                    platform,
+                    f"{platform_key}-sample-role-{index}",
+                    title,
+                    f"{platform} Sample Employer {index}",
+                    job_location,
+                    f"DEMO SAMPLE ONLY. Example {title} opening. Relevant skills: {skills}. Responsibilities include applying these skills, collaborating with the team, and delivering measurable outcomes.",
+                    salary,
+                    experience,
+                    employment_type,
+                    posted_at,
+                ))
+        return jobs
 
     def _job(self, source: str, external_id: str, title: str, company: str, location: str, description: str, salary: str, experience: str, employment_type: str, posted_at: str) -> dict:
         return {
@@ -133,7 +197,7 @@ class DemoJobSourceAdapter(JobSourceAdapter):
         ).lower()
 
         if specific_tokens:
-            has_specific_match = all(self._contains_token(haystack, token) for token in specific_tokens)
+            has_specific_match = all(self._contains_query_token(haystack, token) for token in specific_tokens)
             if not has_specific_match:
                 return False
             if role_tokens:
@@ -142,15 +206,36 @@ class DemoJobSourceAdapter(JobSourceAdapter):
         return any(self._matches_role(title, token) or self._contains_token(haystack, token) for token in tokens)
 
     def _query_tokens(self, query: str | None) -> list[str]:
-        return [
+        tokens = [
             token
             for token in re.findall(r"[a-z0-9+#.]+", (query or "").lower())
             if len(token) > 1
         ]
+        paired_terms = {
+            ("front", "end"): "frontend",
+            ("back", "end"): "backend",
+            ("full", "stack"): "fullstack",
+            ("node", "js"): "nodejs",
+        }
+        normalized = []
+        index = 0
+        while index < len(tokens):
+            pair = tuple(tokens[index:index + 2])
+            if pair in paired_terms:
+                normalized.append(paired_terms[pair])
+                index += 2
+            else:
+                normalized.append(tokens[index])
+                index += 1
+        return normalized
 
     def _contains_token(self, text: str, token: str) -> bool:
         pattern = r"(?<![a-z0-9])" + re.escape(token) + r"(?![a-z0-9])"
         return bool(re.search(pattern, text))
+
+    def _contains_query_token(self, text: str, token: str) -> bool:
+        equivalents = self._query_equivalents.get(token, (token,))
+        return any(self._contains_token(text, equivalent) for equivalent in equivalents)
 
     def _matches_role(self, title: str, token: str) -> bool:
         equivalents = {

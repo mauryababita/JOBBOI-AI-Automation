@@ -9,7 +9,25 @@ class JobMatcherService:
         "azure", "gcp", "playwright", "selenium", "rest api", "graphql",
         "machine learning", "ai", "llm", "openai", "pandas", "numpy",
         "git", "ci/cd", "linux", "microservices", "sqlalchemy",
+        "java", "c++", "c#", "php", "laravel", "spring boot", "sqlite",
+        "next.js", "vue", "angular", "tensorflow", "pytorch", "power bi",
+        "tableau", "excel", "jupyter", "scikit-learn", "nlp", "computer vision",
+        "figma", "terraform", "ansible", "jenkins", "bash", "go", "rust",
+        "kotlin", "swift", ".net",
     ]
+    SKILL_ALIASES = {
+        "postgresql": ("postgresql", "postgres"),
+        "javascript": ("javascript", "js"),
+        "typescript": ("typescript", "ts"),
+        "node.js": ("node.js", "nodejs", "node js"),
+        "aws": ("aws", "amazon web services"),
+        "rest api": ("rest api", "restful api", "restful apis"),
+        "machine learning": ("machine learning", "ml"),
+        "scikit-learn": ("scikit-learn", "scikit learn", "sklearn"),
+        "ci/cd": ("ci/cd", "ci cd", "continuous integration", "continuous delivery"),
+        "kubernetes": ("kubernetes", "k8s"),
+        ".net": (".net", "dotnet"),
+    }
 
     def analyze_match(self, candidate_profile: dict, job_description: str) -> dict:
         candidate_skills = self._candidate_skills(candidate_profile)
@@ -79,8 +97,16 @@ class JobMatcherService:
         lowered = f" {text.lower()} "
         found = set()
         for skill in self.KNOWN_SKILLS:
-            pattern = r"(?<![a-z0-9])" + re.escape(skill) + r"(?![a-z0-9])"
-            if re.search(pattern, lowered):
+            aliases = self.SKILL_ALIASES.get(skill, (skill,))
+            if any(
+                re.search(
+                    (r"(?<![a-z0-9])" if alias[:1].isalnum() else "")
+                    + re.escape(alias)
+                    + r"(?![a-z0-9])",
+                    lowered,
+                )
+                for alias in aliases
+            ):
                 found.add(skill)
         return found
 

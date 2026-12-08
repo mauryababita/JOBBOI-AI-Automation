@@ -29,7 +29,18 @@ export default function ResumeLibraryPage({ token }) {
   };
 
   useEffect(() => {
-    loadResumes();
+    let active = true;
+    setResumes([]);
+    setError('');
+    setNotice('');
+    if (token) {
+      listResumes(token).then((result) => {
+        if (active) setResumes(result.data.resumes || []);
+      }).catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    }
+    return () => { active = false; };
   }, [token]);
 
   const handleDelete = async (resume) => {

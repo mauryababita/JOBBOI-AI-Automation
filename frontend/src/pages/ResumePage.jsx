@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, BriefcaseBusiness, FileUp, GraduationCap, Lightbulb, ShieldCheck, Sparkles } from 'lucide-react';
 import { analyzeResume, listResumes, uploadResume } from '../services/api';
 
@@ -108,6 +108,7 @@ function normalizeProjectItem(item) {
 }
 
 export default function ResumePage({ token }) {
+  const navigate = useNavigate();
   const scanSectionRef = useRef(null);
   const [resumes, setResumes] = useState([]);
   const [selectedResumeId, setSelectedResumeId] = useState(null);
@@ -116,6 +117,9 @@ export default function ResumePage({ token }) {
   const [scanStep, setScanStep] = useState(0);
   const [error, setError] = useState('');
   const [atsResults, setAtsResults] = useState({});
+  const [targetRole, setTargetRole] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
+  const [analyzing, setAnalyzing] = useState(false);
 
   const activeResume = resumes.find((resume) => resume.id === selectedResumeId) || resumes[0];
   const hasResume = Boolean(activeResume);
@@ -138,7 +142,24 @@ export default function ResumePage({ token }) {
   };
 
   useEffect(() => {
-    loadResumes();
+    let active = true;
+    setResumes([]);
+    setSelectedResumeId(null);
+    setAtsResults({});
+    setError('');
+
+    if (token) {
+      listResumes(token).then((result) => {
+        if (!active) return;
+        const items = result.data.resumes || [];
+        setResumes(items);
+        setSelectedResumeId(items[0]?.id || null);
+      }).catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    }
+
+    return () => { active = false; };
   }, [token]);
 
   const handleUpload = async (event) => {
@@ -173,12 +194,34 @@ export default function ResumePage({ token }) {
       setAtsResults((current) => ({ ...current, [resumeId]: analysis.data }));
       setSelectedResumeId(resumeId);
       await loadResumes();
+      navigate('/jobs?resumeSearch=1', {
+        state: { resumeLocation: result.data.resume.parsed_data?.location || '' },
+      });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       window.clearInterval(scanTimer);
       setLoading(false);
       event.target.value = null;
+    }
+  };
+
+  const handleRunTargetAts = async () => {
+    if (!activeResume || !token) return;
+    setAnalyzing(true);
+    setError('');
+    try {
+      const analysis = await analyzeResume({
+        resumeId: activeResume.id,
+        targetRole: targetRole.trim() || undefined,
+        jobDescription: jobDescription.trim() || undefined,
+        token,
+      });
+      setAtsResults((current) => ({ ...current, [activeResume.id]: analysis.data }));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setAnalyzing(false);
     }
   };
 
@@ -270,12 +313,12 @@ export default function ResumePage({ token }) {
       <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
         <section className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5 shadow-[0_0_40px_rgba(15,23,42,0.35)]">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-fuchsia-300">Upload Resume</p>
-          <h1 className="mt-2 text-2xl font-black text-white">Start by uploading your resume PDF</h1>
+          <h1 className="mt-2 text-2xl font-black text-white">Upload your resume</h1>
           <label className="mt-6 flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-fuchsia-500/40 bg-fuchsia-500/10 p-6 text-center transition hover:bg-fuchsia-500/15">
             <FileUp className="text-fuchsia-300" size={36} />
-            <span className="mt-3 text-sm font-black text-white">{loading ? 'Parsing resume...' : 'Drop or choose PDF'}</span>
-            <span className="mt-2 text-xs text-slate-400">PyMuPDF extraction plus validated profile parsing</span>
-            <input type="file" accept="application/pdf" className="hidden" onChange={handleUpload} />
+            <span className="mt-3 text-sm font-black text-white">{loading ? 'Scanning resume...' : 'Drop or choose PDF, DOCX, RTF, TXT, PNG, or JPG'}</span>
+            <span className="mt-2 text-xs text-slate-400">Text extraction and OCR for scanned PDFs or images</span>
+            <input type="file" accept=".pdf,.docx,.rtf,.txt,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/rtf,text/plain,image/png,image/jpeg" className="hidden" onChange={handleUpload} />
           </label>
           {selectedFile && <p className="mt-4 rounded-xl bg-slate-900 p-3 text-sm text-slate-300">Selected: {selectedFile}</p>}
           {error && <p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}
@@ -298,7 +341,9 @@ export default function ResumePage({ token }) {
                   <p><span className="font-bold text-slate-200">Email:</span> {parsed.email || 'Not found'}</p>
                   <p><span className="font-bold text-slate-200">Phone:</span> {parsed.phone || 'Not found'}</p>
                   <p><span className="font-bold text-slate-200">Location:</span> {parsed.location || 'Not found'}</p>
-                  <p><span className="font-bold text-slate-200">Summary:</span> {parsed.summary || 'Not found'}</p>
+                  <p><span className="font-bold text-slate-200">LinkedIn:</span> {parsed.links?.linkedin || 'Not detected'}</p>
+                  <p><span className="font-bold text-slate-200">GitHub:</span> {parsed.links?.github || 'Not detected'}</p>
+                  <p className="md:col-span-2"><span className="font-bold text-slate-200">Summary:</span> {parsed.summary || 'Not found'}</p>
                 </div>
               ) : (
                 <div className="mt-4 rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-4 text-sm text-slate-500">
@@ -326,10 +371,46 @@ export default function ResumePage({ token }) {
       </div>
 
       <section ref={scanSectionRef} className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
-        <div className="mb-6 flex items-center gap-3">
-          <Sparkles className="text-fuchsia-300" size={20} />
-          <h2 className="text-xl font-black text-white">ATS Score & Recommendations</h2>
+        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <Sparkles className="text-fuchsia-300" size={20} />
+            <div>
+              <h2 className="text-xl font-black text-white">ATS Score Checking</h2>
+              <p className="text-xs text-slate-400">Checks parseability, XYZ impact metrics, unique action verbs, links, and optional JD match.</p>
+            </div>
+          </div>
+          {atsResult?.ats_grade && (
+            <span className="self-start rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-3 py-1 text-xs font-black text-fuchsia-200">
+              {atsResult.ats_grade}
+            </span>
+          )}
         </div>
+        {hasResume && (
+          <div className="mb-6 grid gap-3 rounded-2xl border border-white/10 bg-[#0b0f24]/70 p-4 md:grid-cols-[220px_1fr_auto]">
+            <input
+              type="text"
+              value={targetRole}
+              onChange={(event) => setTargetRole(event.target.value)}
+              placeholder="Target role (e.g. Backend Engineer)"
+              className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-white outline-none focus:border-fuchsia-500"
+            />
+            <input
+              type="text"
+              value={jobDescription}
+              onChange={(event) => setJobDescription(event.target.value)}
+              placeholder="Optional: paste target Job Description keywords to check exact ATS match"
+              className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-white outline-none focus:border-fuchsia-500"
+            />
+            <button
+              type="button"
+              onClick={handleRunTargetAts}
+              disabled={analyzing}
+              className="rounded-xl bg-gradient-to-r from-fuchsia-600 to-blue-600 px-4 py-2 text-xs font-black text-white disabled:opacity-60"
+            >
+              {analyzing ? 'Checking...' : 'Check ATS Match'}
+            </button>
+          </div>
+        )}
         {loading && (
           <div className="mb-6 rounded-3xl border border-fuchsia-500/30 bg-fuchsia-500/10 p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -357,8 +438,24 @@ export default function ResumePage({ token }) {
           </div>
         )}
         <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-4">
             <ScoreRing score={score} empty={!hasResume} />
+            {hasResume && atsResult && (
+              <div className="grid w-full grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-2">
+                  <p className="text-[10px] font-bold uppercase text-slate-500">Words</p>
+                  <p className="text-sm font-black text-white">{atsResult.word_count ?? 0}</p>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-2">
+                  <p className="text-[10px] font-bold uppercase text-slate-500">XYZ Metrics</p>
+                  <p className="text-sm font-black text-emerald-300">{atsResult.quantified_metrics_count ?? 0}</p>
+                </div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-2">
+                  <p className="text-[10px] font-bold uppercase text-slate-500">Action Verbs</p>
+                  <p className="text-sm font-black text-blue-300">{atsResult.unique_action_verbs_count ?? 0}</p>
+                </div>
+              </div>
+            )}
           </div>
           <div className="space-y-4">
             {!hasResume ? (
@@ -381,6 +478,49 @@ export default function ResumePage({ token }) {
             ))}
           </div>
         </div>
+        {atsResult?.target_match_note && (
+          <p className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+            {atsResult.target_match_note}
+          </p>
+        )}
+        {atsResult?.target_match && (
+          <div className="mt-6 rounded-2xl border border-blue-500/30 bg-blue-500/10 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-black uppercase tracking-wider text-blue-200">Target JD Keyword Alignment</p>
+              <span className="rounded-full bg-blue-500/20 px-3 py-0.5 text-xs font-black text-white">{atsResult.target_match.match_score}% Match</span>
+            </div>
+            <div className="mt-3 grid gap-3 md:grid-cols-2 text-xs">
+              <div>
+                <p className="font-bold text-emerald-300">Matched Keywords</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {(atsResult.target_match.matched_keywords || []).map((kw) => (
+                    <span key={kw} className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-200">{kw}</span>
+                  ))}
+                </div>
+              </div>
+              {(atsResult.target_match.partial_keywords || []).length > 0 && (
+                <div className="md:col-span-2">
+                  <p className="font-bold text-amber-300">Partially Matched Keywords (half credit)</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {atsResult.target_match.partial_keywords.map((kw) => (
+                      <span key={kw} className="rounded-lg bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-200">{kw}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div>
+                <p className="font-bold text-rose-300">Missing Exact Keywords</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {(atsResult.target_match.missing_keywords || []).length === 0 ? (
+                    <span className="text-slate-400">None missing</span>
+                  ) : atsResult.target_match.missing_keywords.map((kw) => (
+                    <span key={kw} className="rounded-lg bg-rose-500/15 px-2.5 py-1 font-semibold text-rose-200">{kw}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <div>
             <div className="mb-3 flex items-center gap-2">

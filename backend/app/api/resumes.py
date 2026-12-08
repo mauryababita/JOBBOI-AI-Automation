@@ -12,6 +12,7 @@ from app.models.resume_version import ResumeVersion
 from app.models.user import User
 from app.services.ats_engine import ats_score_service
 from app.services.resume_parser import resume_parser_service
+from app.services.resume_rescan import rescan_if_parser_changed
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
@@ -23,7 +24,7 @@ def serialize_resume(resume: Resume) -> dict:
         "file_name": resume.file_name,
         "file_path": resume.file_path,
         "parsed_data": resume.parsed_data,
-        "ats_score": resume.ats_score or (ats_analysis or {}).get("score"),
+        "ats_score": (ats_analysis or {}).get("score", resume.ats_score),
         "ats_analysis": ats_analysis,
         "created_at": resume.created_at.isoformat() if resume.created_at else None,
     }
@@ -36,13 +37,15 @@ async def upload_resume(
     user: User = Depends(get_current_user),
 ):
     safe_name = Path(file.filename or "").name
-    if not safe_name or not safe_name.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+    extension = Path(safe_name).suffix.lower()
+    supported_extensions = {".pdf", ".docx", ".txt", ".rtf", ".png", ".jpg", ".jpeg"}
+    if not safe_name or extension not in supported_extensions:
+        raise HTTPException(status_code=400, detail="Upload a PDF, DOCX, RTF, TXT, PNG, or JPG resume")
 
     settings = get_settings()
     content = await file.read()
     if not content:
-        raise HTTPException(status_code=400, detail="Uploaded PDF file is empty")
+        raise HTTPException(status_code=400, detail="Uploaded resume file is empty")
     if len(content) > settings.max_upload_size_mb * 1024 * 1024:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -54,8 +57,14 @@ async def upload_resume(
     target_path.write_bytes(content)
     file_path = str(target_path)
 
-    extracted_text = resume_parser_service.extract_text_from_pdf(file_path)
-    parsed = resume_parser_service.build_structured_resume(extracted_text)
+    try:
+        parsed = resume_parser_service.parse_file(file_path)
+    except ValueError as exc:
+        target_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail=f"Could not scan resume: {exc}") from exc
+    except Exception as exc:
+        target_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail="Could not read this resume file. Save it as PDF, DOCX, or TXT and upload again.") from exc
     ats_result = ats_score_service.analyze(parsed)
 
     resume = Resume(
@@ -75,6 +84,8 @@ async def upload_resume(
 @router.get("")
 def list_resumes(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     resumes = db.query(Resume).filter(Resume.user_id == user.id).order_by(Resume.created_at.desc()).all()
+    for resume in resumes:
+        rescan_if_parser_changed(resume, db)
     return {"success": True, "data": {"resumes": [serialize_resume(resume) for resume in resumes]}, "message": "Resumes retrieved"}
 
 
@@ -83,6 +94,7 @@ def get_resume(resume_id: int, db: Session = Depends(get_db), user: User = Depen
     resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user.id).first()
     if not resume:
         raise HTTPException(status_code=404, detail="Resume not found")
+    rescan_if_parser_changed(resume, db)
     return {"success": True, "data": {"resume": serialize_resume(resume)}, "message": "Resume found"}
 
 

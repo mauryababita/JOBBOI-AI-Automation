@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye, EyeOff, Lock, LogIn, Mail, MapPin, Phone, User } from 'lucide-react';
-import { loginUser, registerUser, requestPasswordReset } from '../services/api';
+import { loginUser, registerUser, requestPasswordReset, resetPassword } from '../services/api';
 
 function LogoMark({ compact = false }) {
   return (
@@ -38,13 +38,23 @@ function AuthInput({ icon: Icon, children }) {
 }
 
 export default function AutoJobLoginPage({ onAuth }) {
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has('reset_code') || params.has('reset_token') ? 'reset' : 'login';
+  });
   const [resetMessage, setResetMessage] = useState('');
+  const [resetToken, setResetToken] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('reset_code') || params.get('reset_token') || '';
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: '',
     email: 'demo@jobbot.ai',
-    password: 'password123',
+    password: (() => {
+      const params = new URLSearchParams(window.location.search);
+      return params.has('reset_code') || params.has('reset_token') ? '' : 'password123';
+    })(),
     phone: '',
     location: 'Bengaluru, India',
   });
@@ -71,7 +81,26 @@ export default function AutoJobLoginPage({ onAuth }) {
     try {
       if (mode === 'forgot') {
         const res = await requestPasswordReset({ email: form.email });
-        setResetMessage(res.message || 'Password reset request accepted by backend.');
+        if (res.data?.reset_code) {
+          setResetToken(res.data.reset_code);
+          setForm((current) => ({ ...current, password: '' }));
+          setMode('reset');
+          setSuccess('Local reset code auto-filled. Set your new password below.');
+        } else if (!res.data?.email_delivery_configured) {
+          setResetMessage('Password reset email is not configured. Set SMTP in the backend or enable DEBUG for local reset codes.');
+        } else {
+          setResetMessage(res.message || 'If an account exists for that email, reset instructions have been sent.');
+        }
+        return;
+      }
+
+      if (mode === 'reset') {
+        const result = await resetPassword({ token: resetToken, newPassword: form.password });
+        setMode('login');
+        setResetToken('');
+        setForm((current) => ({ ...current, password: '' }));
+        window.history.replaceState({}, '', window.location.pathname);
+        setSuccess(result.message || 'Password reset. Log in with your new password.');
         return;
       }
 
@@ -118,9 +147,9 @@ export default function AutoJobLoginPage({ onAuth }) {
                 Auto<span className="text-fuchsia-300">Job</span>
               </p>
               <p className="mt-1 text-base font-black tracking-[0.42em] text-blue-300">APPLY AI</p>
-              <h2 className="mt-4 text-2xl font-black text-white">{mode === 'forgot' ? 'Reset Password' : isRegister ? 'Create Account' : 'Welcome Back'}</h2>
+              <h2 className="mt-4 text-2xl font-black text-white">{mode === 'forgot' ? 'Reset Password' : mode === 'reset' ? 'Choose New Password' : isRegister ? 'Create Account' : 'Welcome Back'}</h2>
               <p className="mt-1 text-sm text-blue-100/75">
-                {mode === 'forgot' ? 'Enter your email to request a reset link' : isRegister ? 'Start your AI-powered job journey' : 'Sign in to continue to your job journey'}
+                {mode === 'forgot' ? 'Enter your email to request a reset link' : mode === 'reset' ? 'Choose a new password for your account' : isRegister ? 'Start your AI-powered job journey' : 'Sign in to continue to your job journey'}
               </p>
             </div>
 
@@ -147,7 +176,23 @@ export default function AutoJobLoginPage({ onAuth }) {
                 </>
               )}
 
-              {mode !== 'forgot' && (
+              {mode === 'reset' && (
+                <AuthInput icon={Lock}>
+                  <input
+                    value={resetToken}
+                    onChange={(event) => setResetToken(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className={inputClass}
+                    placeholder="6-digit reset code"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                  />
+                </AuthInput>
+              )}
+
+              {mode !== 'forgot' && mode !== 'reset' && (
                 <AuthInput icon={Mail}>
                   <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="Email or Phone Number" required />
                 </AuthInput>
@@ -155,7 +200,7 @@ export default function AutoJobLoginPage({ onAuth }) {
 
               {mode !== 'forgot' && (
                 <AuthInput icon={Lock}>
-                  <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} className={inputClass} placeholder="Password" required />
+                  <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} className={inputClass} placeholder={mode === 'reset' ? 'New password' : 'Password'} minLength={6} required />
                   <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="text-blue-100/60 hover:text-blue-100" aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide password' : 'Show password'}>
                     {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                   </button>
@@ -183,14 +228,14 @@ export default function AutoJobLoginPage({ onAuth }) {
 
               <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-500 to-fuchsia-500 px-5 py-3 text-sm font-black text-white shadow-[0_0_36px_rgba(217,70,239,0.28)] transition disabled:cursor-not-allowed disabled:opacity-60">
                 <LogIn size={20} />
-                {loading ? 'Please wait...' : mode === 'forgot' ? 'Send Reset Link' : isRegister ? 'Create Account' : 'Log In'}
+                {loading ? 'Please wait...' : mode === 'forgot' ? 'Send Reset Link' : mode === 'reset' ? 'Save New Password' : isRegister ? 'Create Account' : 'Log In'}
               </button>
             </form>
 
             <div className="mt-4 text-center text-sm text-blue-100/75">
-              {mode === 'forgot' ? 'Remembered your password?' : isRegister ? 'Already have an account?' : "Don't have an account?"}
-              <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetMessage(''); setError(''); setSuccess(''); }} className="ml-2 font-black text-fuchsia-300">
-                {mode === 'forgot' ? 'Log In' : isRegister ? 'Log In' : 'Sign Up'}
+              {mode === 'forgot' || mode === 'reset' ? 'Remembered your password?' : isRegister ? 'Already have an account?' : "Don't have an account?"}
+              <button type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetMessage(''); setResetToken(''); setError(''); setSuccess(''); }} className="ml-2 font-black text-fuchsia-300">
+                {mode === 'login' ? 'Sign Up' : 'Log In'}
               </button>
             </div>
           </div>

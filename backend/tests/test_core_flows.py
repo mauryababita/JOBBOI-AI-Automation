@@ -199,3 +199,95 @@ def test_job_search_strictly_filters_by_role_even_with_resume():
     analyst_jobs = analyst_search.json()["data"]["jobs"]
     assert len(analyst_jobs) == 1
     assert analyst_jobs[0]["title"] == "Data Analyst"
+
+
+def test_live_public_job_feeds_filter_by_role(monkeypatch):
+    from app.job_sources import live_feeds
+
+    headers = _auth_headers("livefeeds@example.com")
+
+    def fake_fetch_json(url: str, timeout: float = 6.0):
+        if "remotive.com" in url:
+            return {
+                "jobs": [
+                    {
+                        "id": 9001,
+                        "title": "Senior React Engineer",
+                        "company_name": "RemoteCo",
+                        "candidate_required_location": "Worldwide",
+                        "job_type": "full_time",
+                        "salary": "$90k",
+                        "tags": ["react", "typescript"],
+                        "description": "<p>Build React apps</p>",
+                        "url": "https://remotive.com/remote-jobs/react-9001",
+                        "publication_date": "2026-12-01T10:00:00",
+                    },
+                    {
+                        "id": 9002,
+                        "title": "Account Executive",
+                        "company_name": "SalesCo",
+                        "candidate_required_location": "Worldwide",
+                        "job_type": "full_time",
+                        "tags": ["sales"],
+                        "description": "<p>B2B sales</p>",
+                        "url": "https://remotive.com/remote-jobs/sales-9002",
+                        "publication_date": "2026-12-01T10:00:00",
+                    },
+                ]
+            }
+        if "arbeitnow.com" in url:
+            return {"data": []}
+        return {"jobs": []}
+
+    monkeypatch.setattr(live_feeds, "_fetch_json", fake_fetch_json)
+
+    res = client.post("/api/jobs/search?query=React&location=Bengaluru", headers=headers)
+    assert res.status_code == 200, res.text
+    jobs = res.json()["data"]["jobs"]
+    assert len(jobs) == 1
+    assert jobs[0]["source"] == "Remotive"
+    assert jobs[0]["title"] == "Senior React Engineer"
+
+
+def test_google_ats_engine_accuracy_and_jd_match():
+    from app.services.ats_engine import ats_score_service
+    from app.services.resume_parser import resume_parser_service
+
+    weak_resume = resume_parser_service.build_structured_resume(
+        "John Doe\njohn@example.com | +91 9876543210 | 2024\n"
+        "Responsible for worked on Python scripts.\n"
+    )
+    assert "AI" not in weak_resume["skills"]
+    assert weak_resume["soft_skills"] == []
+    weak_ats = ats_score_service.analyze(weak_resume)
+    assert weak_ats["quantified_metrics_count"] == 0
+    assert weak_ats["weak_phrases"]
+    assert weak_ats["score"] < 55
+
+    strong_resume = resume_parser_service.build_structured_resume(
+        "Ayush Kumar\n"
+        "ayush@example.com | +91 9876543210 | Bengaluru | linkedin.com/in/ayush | github.com/ayush\n"
+        "Summary\n"
+        "Backend engineer building scalable APIs with Python, FastAPI, PostgreSQL, Docker, Redis.\n"
+        "Skills\n"
+        "Python, FastAPI, PostgreSQL, Docker, Redis, Git, REST API, React\n"
+        "Experience\n"
+        "Software Engineer | CloudNest | Jan 2024 - Dec 2025\n"
+        "- Architected FastAPI microservices serving 50k+ daily requests and reduced latency by 42%.\n"
+        "- Automated CI/CD pipelines saving 12 hours per week and improved deployment reliability by 30%.\n"
+        "Projects\n"
+        "JobBot AI: Built resume parser and ATS engine handling 10k+ profiles.\n"
+        "Education\n"
+        "B.Tech Computer Science\n"
+        "Certifications\n"
+        "AWS Cloud Practitioner\n"
+    )
+    strong_ats = ats_score_service.analyze(
+        strong_resume,
+        target_role="Backend Engineer",
+        job_description="Looking for Python, FastAPI, PostgreSQL, Kubernetes, and Docker.",
+    )
+    assert strong_ats["quantified_metrics_count"] >= 4
+    assert strong_ats["score"] > weak_ats["score"]
+    assert strong_ats["target_match"] is not None
+    assert "kubernetes" in [kw.lower() for kw in strong_ats["target_match"]["missing_keywords"]]
