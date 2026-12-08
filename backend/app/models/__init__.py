@@ -7,6 +7,7 @@ from .resume_version import ResumeVersion
 from .saved_job import SavedJob
 from .social_job_post import SocialJobPost
 from .user import User
+from .password_reset_token import PasswordResetToken
 
 __all__ = [
     "Application",
@@ -18,4 +19,5 @@ __all__ = [
     "SavedJob",
     "SocialJobPost",
     "User",
+    "PasswordResetToken",
 ]

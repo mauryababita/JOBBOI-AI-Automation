@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Bookmark, ClipboardList, ExternalLink, FileText, Globe2, MessageCircle, Search, Send, Sparkles, X } from 'lucide-react';
 import { closeLiveSearchBrowser, createApplication, generateCoverLetter, matchJob, openLiveSearches, saveJob, searchJobs } from '../services/api';
 
@@ -6,7 +7,7 @@ const filterOptions = {
   experience: ['Any', 'Fresher', '0-1 yr', '1-3 yrs', '3-5 yrs', '5+ yrs'],
   jobType: ['Any', 'Full-time', 'Half-time', 'Internship'],
   workplace: ['Any', 'Remote', 'Hybrid', 'On-site'],
-  platform: ['Naukri', 'LinkedIn', 'Indeed', 'Glassdoor', 'TimesJobs', 'Shine.com', 'Foundit', 'Internshala', 'WorkIndia', 'Job Hai', 'Apna'],
+  platform: ['Remotive', 'Arbeitnow', 'Himalayas', 'JSearch', 'Adzuna', 'Naukri', 'LinkedIn', 'Indeed', 'Glassdoor', 'TimesJobs', 'Shine.com', 'Foundit', 'Internshala', 'WorkIndia', 'Job Hai', 'Apna'],
   posted: ['Any time', 'Today', '3 days', '7 days', '15 days', '30 days'],
 };
 
@@ -385,6 +386,8 @@ function JobModal({
 }
 
 export default function JobsPage({ token }) {
+  const routeLocation = useLocation();
+  const resumeSearchStarted = useRef(false);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -439,21 +442,24 @@ export default function JobsPage({ token }) {
     window.__jobbotNoticeTimer = window.setTimeout(() => setNotice(''), 2600);
   };
 
-  const runSearch = async () => {
+  const runSearch = async ({ resumeBased = false } = {}) => {
     if (!token) return;
+    const searchQuery = resumeBased ? '' : query;
+    const searchLocation = resumeBased ? (routeLocation.state?.resumeLocation || '') : location;
     setLoading(true);
     setError('');
     setFilters((current) => ({ ...current, platform: allPlatforms }));
     setActivityLog([
-      `${new Date().toLocaleTimeString()} Local demo search started`,
-      'Matching sample jobs against the uploaded resume',
+      `${new Date().toLocaleTimeString()} ${resumeBased ? 'Resume-based' : 'Job'} search started`,
+      'Matching live feeds and platform samples against the uploaded resume',
     ]);
-    showNotice('Searching sample listings. Live portal search opens separately in Selenium.');
+    if (resumeBased) setQuery('');
+    showNotice(resumeBased ? 'Searching jobs matched to your uploaded resume...' : 'Searching live job feeds for matching roles...');
     try {
-      const result = await searchJobs({ query, location, token });
+      const result = await searchJobs({ query: searchQuery, location: searchLocation, token });
       setJobs(result.data.jobs || []);
       const foundCount = result.data.jobs?.length || 0;
-      showNotice(foundCount ? `Loaded ${foundCount} role-matched jobs` : `No demo jobs matched "${query}". Try Search Live Sites for real portals.`);
+      showNotice(foundCount ? `Loaded ${foundCount} jobs ranked against your resume` : `No matching jobs found${searchQuery ? ` for "${searchQuery}"` : ''}. Try a wider location or role.`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -523,6 +529,15 @@ export default function JobsPage({ token }) {
     setFilters((current) => ({ ...current, platform: allPlatforms }));
     showNotice('Showing all resume-matched jobs from every platform');
   };
+
+  useEffect(() => {
+    const params = new URLSearchParams(routeLocation.search);
+    if (params.get('resumeSearch') !== '1' || resumeSearchStarted.current) return;
+    resumeSearchStarted.current = true;
+    setQuery('');
+    setLocation(routeLocation.state?.resumeLocation || '');
+    void runSearch({ resumeBased: true });
+  }, [routeLocation.search, token]);
 
   const updateJob = (jobId, patch) => {
     setJobs((current) => current.map((job) => (job.id === jobId ? { ...job, ...patch } : job)));
@@ -657,7 +672,7 @@ export default function JobsPage({ token }) {
 
           <button type="button" onClick={runSearch} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-pink-500 px-4 py-3 text-sm font-black text-white shadow-[0_0_30px_rgba(236,72,153,0.26)] disabled:opacity-60">
             <Search size={17} />
-            {loading ? 'Searching Samples...' : 'Search Demo Listings'}
+            {loading ? 'Searching Live Feeds...' : 'Search Live Jobs'}
           </button>
           <button type="button" onClick={openAllPlatforms} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm font-black text-blue-200 hover:bg-blue-500/15">
             Show All Platforms
@@ -685,11 +700,14 @@ export default function JobsPage({ token }) {
         <div className="flex flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-950/70 p-5 md:flex-row md:items-center md:justify-between">
           <button type="button" onClick={runSearch} className="text-left">
             <h1 className="text-2xl font-black text-white hover:text-fuchsia-200">Search Jobs</h1>
-            <p className="text-sm text-slate-400">Local cards are samples. Search Live Sites opens real portal results in Selenium.</p>
+            <p className="text-sm text-slate-400">Searches connected live job sources and ranks real listings against your resume. No demo jobs are mixed into results.</p>
           </button>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={runLiveSearch} disabled={liveSearchLoading} className="rounded-2xl bg-gradient-to-r from-blue-600 to-fuchsia-600 px-4 py-2 text-sm font-black text-white disabled:opacity-60">
-              {liveSearchLoading ? 'Opening live sites...' : 'Search Live Sites'}
+            <button type="button" onClick={runSearch} disabled={loading} className="rounded-2xl bg-gradient-to-r from-blue-600 to-fuchsia-600 px-4 py-2 text-sm font-black text-white disabled:opacity-60">
+              {loading ? 'Searching live jobs...' : 'Search Live Jobs'}
+            </button>
+            <button type="button" onClick={runLiveSearch} disabled={liveSearchLoading} className="rounded-2xl border border-slate-700 px-3 py-2 text-sm font-bold text-slate-300 hover:bg-slate-900 disabled:opacity-60">
+              {liveSearchLoading ? 'Opening portals...' : 'Open Live Sites'}
             </button>
             <button type="button" onClick={closeLiveBrowser} className="rounded-2xl border border-slate-700 px-3 py-2 text-sm font-bold text-slate-300 hover:bg-slate-900">Close browser</button>
             <button type="button" onClick={() => showNotice(`Active platform: ${activePlatformLabel}`)} className="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-sm font-bold text-blue-200 hover:bg-blue-500/15">{activePlatformLabel}</button>

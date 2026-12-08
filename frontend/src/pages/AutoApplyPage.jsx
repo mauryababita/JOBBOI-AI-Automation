@@ -1,6 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bookmark, CheckCircle2, ClipboardCheck, ExternalLink, Play, RotateCw, ShieldAlert, Send } from 'lucide-react';
-import { createApplication, listApplications, listSavedJobs, reviewApplication, startApplication, submitApplication } from '../services/api';
+import {
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  Copy,
+  ExternalLink,
+  Play,
+  Rocket,
+  RotateCw,
+  Send,
+  ShieldAlert,
+} from 'lucide-react';
+import {
+  createApplication,
+  listApplications,
+  listCoverLetters,
+  listResumes,
+  listSavedJobs,
+  reviewApplication,
+  startApplication,
+  submitApplication,
+} from '../services/api';
 
 const statusTone = {
   DISCOVERED: 'border-slate-700 bg-slate-800/60 text-slate-200',
@@ -64,6 +85,10 @@ function formatDate(value) {
 export default function AutoApplyPage({ token, user }) {
   const [applications, setApplications] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
+  const [coverLetters, setCoverLetters] = useState([]);
+  const [resumes, setResumes] = useState([]);
+  const [activePacket, setActivePacket] = useState(null);
+  const [copiedKey, setCopiedKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [actionId, setActionId] = useState(null);
   const [error, setError] = useState('');
@@ -82,12 +107,16 @@ export default function AutoApplyPage({ token, user }) {
     setLoading(true);
     setError('');
     try {
-      const [applicationsResult, savedJobsResult] = await Promise.all([
+      const [applicationsResult, savedJobsResult, lettersResult, resumesResult] = await Promise.all([
         listApplications(token),
         listSavedJobs(token),
+        listCoverLetters(token).catch(() => ({ data: { cover_letters: [] } })),
+        listResumes(token).catch(() => ({ data: { resumes: [] } })),
       ]);
       setApplications(applicationsResult.data.applications || []);
       setSavedJobs((savedJobsResult.data.saved_jobs || []).filter((item) => item.job));
+      setCoverLetters(lettersResult.data?.cover_letters || []);
+      setResumes(resumesResult.data?.resumes || []);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -101,6 +130,47 @@ export default function AutoApplyPage({ token, user }) {
 
   const updateApplication = (updated) => {
     setApplications((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+  };
+
+  const buildPrefillPacket = (application) => {
+    const job = application.job || {};
+    const latestResume = resumes[0]?.parsed_data || {};
+    const matchingLetter = coverLetters.find((letter) => letter.job_id === job.id);
+    const skills = [...(latestResume.technical_skills || []), ...(latestResume.skills || [])]
+      .filter(Boolean)
+      .slice(0, 12)
+      .join(', ');
+    const summary = [
+      `Role: ${job.title || 'Target Role'} at ${job.company || 'Company'}`,
+      `Name: ${latestResume.name || user?.name || ''}`,
+      `Email: ${latestResume.email || user?.email || ''}`,
+      latestResume.phone || user?.phone ? `Phone: ${latestResume.phone || user?.phone}` : '',
+      latestResume.location ? `Location: ${latestResume.location}` : '',
+      skills ? `Skills: ${skills}` : '',
+      latestResume.summary ? `Summary: ${latestResume.summary}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return {
+      applicationId: application.id,
+      title: job.title || `Application #${application.id}`,
+      company: job.company || '',
+      platform: jobPlatform(job),
+      url: jobOpenUrl(job),
+      summary,
+      coverLetter: matchingLetter?.content || '',
+    };
+  };
+
+  const copyText = async (key, text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((current) => (current === key ? '' : current)), 2000);
+    } catch {
+      setError('Clipboard copy was blocked by the browser');
+    }
   };
 
   const runAction = async (application, action, message) => {
@@ -117,6 +187,33 @@ export default function AutoApplyPage({ token, user }) {
       if (result.data.automation?.reason) {
         setLogs((current) => [result.data.automation.reason, ...current].slice(0, 8));
       }
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleLaunchAssistedApply = async (application) => {
+    setActionId(application.id);
+    setError('');
+    try {
+      let currentApp = application;
+      if (application.status === 'DISCOVERED') {
+        const res = await startApplication({ applicationId: application.id, token });
+        currentApp = res.data.application;
+        updateApplication(currentApp);
+      }
+      const packet = buildPrefillPacket(currentApp);
+      setActivePacket(packet);
+      window.open(packet.url, '_blank', 'noopener,noreferrer');
+      if (packet.coverLetter || packet.summary) {
+        navigator.clipboard?.writeText(packet.coverLetter || packet.summary).catch(() => {});
+      }
+      setLogs((current) => [
+        `Opened ${packet.platform} for ${packet.title} with prefill packet ready`,
+        ...current,
+      ].slice(0, 8));
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -159,7 +256,7 @@ export default function AutoApplyPage({ token, user }) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h1 className="text-2xl font-black text-white">Apply Settings</h1>
-              <p className="mt-1 text-sm text-slate-500">Safe automation queue</p>
+              <p className="mt-1 text-sm text-slate-500">Assisted platform apply queue</p>
             </div>
             <button
               type="button"
@@ -226,24 +323,87 @@ export default function AutoApplyPage({ token, user }) {
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
             <h1 className="text-2xl font-black text-white">Application Queue</h1>
-            <p className="mt-1 text-sm text-slate-400">Start drafts, review prepared applications, then submit manually approved ones.</p>
+            <p className="mt-1 text-sm text-slate-400">Launch Assisted Apply to open the portal with your prefill packet, then review and mark submitted.</p>
           </div>
           <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-sm font-bold text-emerald-300">Safe Mode</span>
         </div>
 
         {error && <div className="mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</div>}
 
-        <div className="mt-8 rounded-3xl border border-amber-500/20 bg-amber-500/10 p-5">
+        <div className="mt-6 rounded-3xl border border-amber-500/20 bg-amber-500/10 p-5">
           <div className="flex items-start gap-3">
             <ShieldAlert className="mt-1 text-amber-300" size={22} />
             <div>
               <p className="font-black text-amber-100">Manual review required before final submit</p>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-amber-100/75">
-                JobBot prepares application data and pauses before submission. CAPTCHA, MFA, rate limits, and final submission stay under user control.
+                Auto Apply opens the target portal directly in your browser with a one-click prefill packet (profile, skills, and cover letter). CAPTCHA, MFA, and final submission always stay under your control.
               </p>
             </div>
           </div>
         </div>
+
+        {activePacket && (
+          <div className="mt-5 rounded-3xl border border-fuchsia-500/30 bg-fuchsia-500/10 p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider text-fuchsia-300">Prefill Packet Ready • {activePacket.platform}</p>
+                <h2 className="mt-1 text-lg font-black text-white">{activePacket.title} {activePacket.company ? `— ${activePacket.company}` : ''}</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={activePacket.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-fuchsia-600 px-3 py-2 text-xs font-black text-white hover:bg-fuchsia-500"
+                >
+                  <ExternalLink size={14} />
+                  Open Portal
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setActivePacket(null)}
+                  className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/10"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <div className="rounded-2xl border border-white/10 bg-[#0b0f24]/80 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-300">Candidate Profile &amp; Skills</span>
+                  <button
+                    type="button"
+                    onClick={() => copyText('summary', activePacket.summary)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-fuchsia-300 hover:text-white"
+                  >
+                    {copiedKey === 'summary' ? <Check size={13} /> : <Copy size={13} />}
+                    {copiedKey === 'summary' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-300">{activePacket.summary}</pre>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#0b0f24]/80 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-300">Tailored Cover Letter</span>
+                  {activePacket.coverLetter && (
+                    <button
+                      type="button"
+                      onClick={() => copyText('letter', activePacket.coverLetter)}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-fuchsia-300 hover:text-white"
+                    >
+                      {copiedKey === 'letter' ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedKey === 'letter' ? 'Copied' : 'Copy'}
+                    </button>
+                  )}
+                </div>
+                <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-300">
+                  {activePacket.coverLetter || 'No cover letter generated for this job yet. Generate one from Search Jobs -> Cover Letter.'}
+                </pre>
+              </div>
+            </div>
+          </div>
+        )}
 
         {savedJobs.length > 0 && (
           <div className="mt-5 rounded-3xl border border-blue-500/20 bg-blue-500/10 p-5">
@@ -251,7 +411,7 @@ export default function AutoApplyPage({ token, user }) {
               <Bookmark className="mt-1 text-blue-300" size={22} />
               <div className="min-w-0 flex-1">
                 <p className="font-black text-blue-100">Saved jobs ready for Auto Apply</p>
-                <p className="mt-2 text-sm leading-6 text-blue-100/75">Create drafts from saved jobs, then start/review/submit them in the queue below.</p>
+                <p className="mt-2 text-sm leading-6 text-blue-100/75">Create drafts from saved jobs, then launch assisted apply in the queue below.</p>
                 <div className="mt-4 grid gap-3 lg:grid-cols-2">
                   {savedJobs.map((savedJob) => {
                     const job = savedJob.job;
@@ -313,23 +473,21 @@ export default function AutoApplyPage({ token, user }) {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {job.title && (
-                      <a
-                        href={jobOpenUrl(job)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-black text-slate-200 transition hover:bg-slate-800"
-                      >
-                        <ExternalLink size={14} />
-                        Open
-                      </a>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleLaunchAssistedApply(application)}
+                      disabled={busy}
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-blue-600 px-3 py-2 text-xs font-black text-white transition hover:opacity-95 disabled:opacity-60"
+                    >
+                      <Rocket size={14} />
+                      Launch Apply
+                    </button>
                     {application.status === 'DISCOVERED' && (
                       <button
                         type="button"
                         onClick={() => runAction(application, startApplication, 'Starting application')}
                         disabled={busy}
-                        className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3 py-2 text-xs font-black text-white transition hover:bg-fuchsia-500 disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-black text-slate-200 transition hover:bg-slate-800 disabled:opacity-60"
                       >
                         <Play size={14} />
                         Start

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.auth import get_current_user
 from app.database import get_db
 from app.job_sources.demo import demo_job_source
+from app.job_sources.live_feeds import live_job_source
 from app.models.cover_letter import CoverLetter
 from app.models.job import Job
 from app.models.resume import Resume
@@ -63,24 +64,30 @@ def parse_posted_at(value):
 def search_jobs(query: str, location: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     resume = latest_resume(db, user.id)
     candidate_profile = resume.parsed_data if resume and resume.parsed_data else {}
-    jobs = select_jobs_for_search(query=query or "", location=location, candidate_profile=candidate_profile)
+    search_location = location or candidate_profile.get("location") or None
+    jobs = select_jobs_for_search(query=query or "", location=search_location, candidate_profile=candidate_profile)
     normalized = [demo_job_source.normalize_job(job) for job in jobs]
+    external_ids = {item["external_id"] for item in normalized if item.get("external_id")}
+    existing_jobs = (
+        db.query(Job).filter(Job.external_id.in_(external_ids)).all()
+        if external_ids else []
+    )
+    existing_by_key = {(job.source, job.external_id): job for job in existing_jobs}
     persisted = []
     for item in normalized:
         item["posted_at"] = parse_posted_at(item.get("posted_at"))
-        existing = db.query(Job).filter(Job.source == item["source"], Job.external_id == item["external_id"]).first()
+        key = (item["source"], item["external_id"])
+        existing = existing_by_key.get(key)
         if not existing:
-            db_job = Job(**item)
-            db.add(db_job)
-            db.commit()
-            db.refresh(db_job)
-            persisted.append(db_job)
+            existing = Job(**item)
+            db.add(existing)
+            existing_by_key[key] = existing
         else:
-            for key, value in item.items():
-                setattr(existing, key, value)
-            db.commit()
-            db.refresh(existing)
-            persisted.append(existing)
+            for field_name, value in item.items():
+                setattr(existing, field_name, value)
+        persisted.append(existing)
+
+    db.flush()
 
     saved_job_ids = {
         item.job_id
@@ -91,6 +98,7 @@ def search_jobs(query: str, location: str | None = None, db: Session = Depends(g
         match = job_matcher_service.analyze_match(candidate_profile, job.description or "") if candidate_profile else None
         response_jobs.append(serialize_job(job, match, saved=job.id in saved_job_ids))
     response_jobs.sort(key=lambda item: item.get("match_score", 0), reverse=True)
+    db.commit()
     return {"success": True, "data": {"jobs": response_jobs}, "message": "Jobs retrieved"}
 
 
@@ -136,25 +144,28 @@ def close_live_search_browser(user: User = Depends(get_current_user)):
 
 def select_jobs_for_search(query: str, location: str | None, candidate_profile: dict) -> list[dict]:
     cleaned_query = (query or "").strip()
-    if cleaned_query:
-        return demo_job_source.search_jobs(query=cleaned_query, location=location)
-
-    all_jobs = demo_job_source.search_jobs(query="", location=location)
+    combined, live_ok = live_job_source.search_jobs_with_status(
+        query=cleaned_query,
+        location=location,
+        candidate_profile=candidate_profile,
+    )
+    if not live_ok or not combined:
+        return []
     if not candidate_profile:
-        return all_jobs
+        return combined
 
-    related_jobs = []
-    for job in all_jobs:
+    ranked = []
+    for job in combined:
         match = job_matcher_service.analyze_match(candidate_profile, job.get("description") or "")
         matched_count = len(match.get("matched_skills") or [])
         partial_count = len(match.get("partial_skills") or [])
-        if matched_count > 0 or partial_count > 0:
-            related_jobs.append((match.get("match_score", 0), job))
+        ranked.append((match.get("match_score", 0), matched_count + partial_count, job))
 
-    if related_jobs:
-        return [job for _, job in sorted(related_jobs, key=lambda item: item[0], reverse=True)]
-
-    return all_jobs
+    # If resume skills match one or more listings, show those relevant listings
+    # first and keep unrelated results out of the resume-based result set.
+    ranked.sort(key=lambda item: (item[1] > 0, item[0], item[1]), reverse=True)
+    matched = [job for _, matched_count, job in ranked if matched_count > 0]
+    return matched or [job for _, _, job in ranked]
 
 
 @router.get("")

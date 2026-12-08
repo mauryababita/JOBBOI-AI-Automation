@@ -1,16 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 from app.api import auth, resumes, ats, jobs, applications, followups, analytics, cover_letters, social_posts
 from app.config import get_settings
 from app.database import init_db
 from app.services.selenium_live_search import close_all_live_searches
+from app.services.rate_limiter import limiter
 
 settings = get_settings()
-limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
 init_db()

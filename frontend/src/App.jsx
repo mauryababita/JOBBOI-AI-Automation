@@ -1,26 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import {
-  Activity,
   BarChart3,
-  BellRing,
   Bookmark,
   Briefcase,
   MessagesSquare,
-  FileCheck2,
   FileText,
   Files,
-  LayoutDashboard,
   LogOut,
   Rocket,
   Search,
-  Settings,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 
 import AutoJobLoginPage from './pages/AutoJobLoginPage';
-import AutoJobDashboardPage from './pages/AutoJobDashboardPage';
 import ResumePage from './pages/ResumePage';
 import ResumeLibraryPage from './pages/ResumeLibraryPage';
 import JobsPage from './pages/JobsPage';
@@ -28,10 +22,7 @@ import SocialJobPostsPage from './pages/SocialJobPostsPage';
 import SavedJobsPage from './pages/SavedJobsPage';
 import SkillGapPage from './pages/SkillGapPage';
 import AutoApplyPage from './pages/AutoApplyPage';
-import CoverLettersPage from './pages/CoverLettersPage';
-import FollowUpsPage from './pages/FollowUpsPage';
-import ResumeVersionsPage from './pages/ResumeVersionsPage';
-import SettingsPage from './pages/SettingsPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 
 const workflowItems = [
   { label: 'Resume', icon: FileText, to: '/resume' },
@@ -42,14 +33,9 @@ const workflowItems = [
 
 const resultItems = [
   { label: 'Resume Library', icon: Files, to: '/resume-library' },
-  { label: 'Resume Versions', icon: Activity, to: '/versions' },
   { label: 'Saved Jobs', icon: Bookmark, to: '/saved-jobs' },
   { label: 'Applications', icon: Briefcase, to: '/applications' },
-  { label: 'Cover Letters', icon: FileCheck2, to: '/cover-letters' },
-  { label: 'Follow-ups', icon: BellRing, to: '/follow-ups' },
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/' },
   { label: 'Analytics', icon: BarChart3, to: '/analytics' },
-  { label: 'Settings', icon: Settings, to: '/settings' },
 ];
 
 function NavGroup({ title, items }) {
@@ -83,7 +69,7 @@ function NavGroup({ title, items }) {
 
 function Sidebar({ user, onLogout }) {
   return (
-    <aside className="flex h-screen w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#0b0f24]/95">
+    <aside className="sticky top-0 flex h-screen max-h-screen w-[260px] shrink-0 self-start flex-col border-r border-white/10 bg-[#0b0f24]/95">
       <div className="border-b border-white/10 p-5">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-blue-500 text-white shadow-[0_0_32px_rgba(236,72,153,0.35)]">
@@ -100,12 +86,12 @@ function Sidebar({ user, onLogout }) {
         </div>
       </div>
 
-      <div className="flex-1 space-y-7 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto p-4">
         <NavGroup title="Workflow" items={workflowItems} />
         <NavGroup title="Results" items={resultItems} />
       </div>
 
-      <div className="border-t border-white/10 p-4">
+      <div className="shrink-0 border-t border-white/10 p-4">
         <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs">
           <div className="flex items-center gap-2 text-emerald-300">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -162,7 +148,7 @@ function AppLayout({ user, token, onLogout }) {
         <TopBar user={user} />
         <main className="mx-auto max-w-[1540px] p-4 md:p-5">
           <Routes>
-            <Route path="/" element={<AutoJobDashboardPage token={token} />} />
+            <Route path="/" element={<Navigate to="/jobs" replace />} />
             <Route path="/resume" element={<ResumePage token={token} />} />
             <Route path="/resume-library" element={<ResumeLibraryPage token={token} />} />
             <Route path="/ats" element={<ResumePage token={token} />} />
@@ -172,11 +158,11 @@ function AppLayout({ user, token, onLogout }) {
             <Route path="/auto-apply" element={<AutoApplyPage token={token} user={user} />} />
             <Route path="/saved-jobs" element={<SavedJobsPage token={token} />} />
             <Route path="/applications" element={<AutoApplyPage token={token} user={user} />} />
-            <Route path="/cover-letters" element={<CoverLettersPage token={token} />} />
-            <Route path="/follow-ups" element={<FollowUpsPage token={token} />} />
-            <Route path="/analytics" element={<AutoJobDashboardPage token={token} />} />
-            <Route path="/versions" element={<ResumeVersionsPage token={token} />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage token={token} />} />
+            <Route path="/cover-letters" element={<Navigate to="/jobs" replace />} />
+            <Route path="/follow-ups" element={<Navigate to="/jobs" replace />} />
+            <Route path="/versions" element={<Navigate to="/jobs" replace />} />
+            <Route path="/settings" element={<Navigate to="/jobs" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
@@ -187,6 +173,8 @@ function AppLayout({ user, token, onLogout }) {
 
 export default function App() {
   const [authState, setAuthState] = useState(() => {
+    const search = new URLSearchParams(window.location.search);
+    if (search.has('reset_code') || search.has('reset_token')) return null;
     const stored = localStorage.getItem('jobbot-auth');
     if (!stored) return null;
 

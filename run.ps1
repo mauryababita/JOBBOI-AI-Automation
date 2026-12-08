@@ -96,7 +96,7 @@ function Start-LocalApp {
             "-NoProfile",
             "-ExecutionPolicy", "Bypass",
             "-Command",
-            "Set-Location '$backendDir'; $pythonCommand -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001"
+            "Set-Location '$backendDir'; `$env:DEBUG='true'; $pythonCommand -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001"
         ) `
         -RedirectStandardOutput $backendLog `
         -RedirectStandardError $backendErrorLog `
@@ -127,7 +127,19 @@ if ((Test-DockerReady) -and -not $Local) {
     Write-Host "Backend:  http://127.0.0.1:8001/docs"
     Write-Host "Stop karne ke liye Ctrl+C dabayein."
 
-    docker-compose up --build
+    $previousDebugSetting = $env:DEBUG
+    try {
+        # This script starts the app for local desktop use, so the backend may
+        # return password reset codes when no SMTP server is configured.
+        $env:DEBUG = "true"
+        docker-compose up --build
+    } finally {
+        if ($null -eq $previousDebugSetting) {
+            Remove-Item Env:DEBUG -ErrorAction SilentlyContinue
+        } else {
+            $env:DEBUG = $previousDebugSetting
+        }
+    }
 } else {
     Write-Host "Local mode use kar rahe hain. Selenium visible Chrome browser ko isi Windows session me kholega." -ForegroundColor Yellow
     Start-LocalApp

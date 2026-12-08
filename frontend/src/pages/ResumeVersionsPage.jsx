@@ -41,7 +41,28 @@ export default function ResumeVersionsPage({ token }) {
   };
 
   useEffect(() => {
-    loadResumes();
+    let active = true;
+    setResumes([]);
+    setBaseId('');
+    setTargetId('');
+    setError('');
+    if (token) {
+      listResumes(token).then((result) => {
+        if (!active) return;
+        const list = result.data.resumes || [];
+        setResumes(list);
+        if (list.length >= 2) {
+          setBaseId(String(list[1].id));
+          setTargetId(String(list[0].id));
+        } else if (list.length === 1) {
+          setBaseId(String(list[0].id));
+          setTargetId(String(list[0].id));
+        }
+      }).catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    }
+    return () => { active = false; };
   }, [token]);
 
   const baseResume = useMemo(() => resumes.find((item) => String(item.id) === baseId), [resumes, baseId]);
