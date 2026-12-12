@@ -20,7 +20,11 @@ class Settings(BaseSettings):
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
     adzuna_country: str = "in"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    selenium_remote_url: str = ""
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174"
+    )
     max_upload_size_mb: int = 10
     smtp_host: str = ""
     smtp_port: int = 587

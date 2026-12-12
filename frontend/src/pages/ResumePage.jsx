@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, BriefcaseBusiness, FileUp, GraduationCap, Lightbulb, ShieldCheck, Sparkles } from 'lucide-react';
 import { analyzeResume, listResumes, uploadResume } from '../services/api';
 
 const scanSteps = [
-  'Reading PDF content',
-  'Extracting profile details',
-  'Detecting skills and experience',
-  'Calculating ATS score',
+  'Reading resume file',
+  'Extracting text and profile details',
+  'Finding skills and work experience',
+  'Checking keywords and ATS formatting',
+  'Preparing your ATS score report',
 ];
+
+const minimumScanDuration = 4500;
 
 function wait(ms) {
   return new Promise((resolve) => {
@@ -108,7 +111,6 @@ function normalizeProjectItem(item) {
 }
 
 export default function ResumePage({ token }) {
-  const navigate = useNavigate();
   const scanSectionRef = useRef(null);
   const [resumes, setResumes] = useState([]);
   const [selectedResumeId, setSelectedResumeId] = useState(null);
@@ -178,13 +180,13 @@ export default function ResumePage({ token }) {
     const startedAt = Date.now();
     const scanTimer = window.setInterval(() => {
       setScanStep((current) => Math.min(current + 1, scanSteps.length - 1));
-    }, 700);
+    }, 900);
 
     try {
       const result = await uploadResume({ file, token });
       const resumeId = result.data.resume.id;
       const analysis = await analyzeResume({ resumeId, token });
-      const remainingScanTime = Math.max(0, 2600 - (Date.now() - startedAt));
+      const remainingScanTime = Math.max(0, minimumScanDuration - (Date.now() - startedAt));
 
       if (remainingScanTime > 0) {
         await wait(remainingScanTime);
@@ -194,9 +196,6 @@ export default function ResumePage({ token }) {
       setAtsResults((current) => ({ ...current, [resumeId]: analysis.data }));
       setSelectedResumeId(resumeId);
       await loadResumes();
-      navigate('/jobs?resumeSearch=1', {
-        state: { resumeLocation: result.data.resume.parsed_data?.location || '' },
-      });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -415,8 +414,12 @@ export default function ResumePage({ token }) {
           <div className="mb-6 rounded-3xl border border-fuchsia-500/30 bg-fuchsia-500/10 p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.18em] text-fuchsia-300">Scanning Resume</p>
+                <p className="flex items-center gap-2 text-sm font-black uppercase tracking-[0.18em] text-fuchsia-300">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-fuchsia-300 shadow-[0_0_12px_rgba(232,121,249,0.8)]" />
+                  ATS scan in progress
+                </p>
                 <p className="mt-2 text-sm text-slate-300">{scanSteps[Math.min(scanStep, scanSteps.length - 1)]}</p>
+                <p className="mt-1 text-xs text-slate-500">Reading and matching your resume. This may take a few seconds.</p>
               </div>
               <div className="flex items-center gap-2">
                 {scanSteps.map((step, index) => (
@@ -432,7 +435,7 @@ export default function ResumePage({ token }) {
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-900">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-blue-500 to-emerald-400 transition-all duration-500"
-                style={{ width: `${Math.min(100, ((scanStep + 1) / scanSteps.length) * 100)}%` }}
+                style={{ width: `${Math.min(92, ((scanStep + 1) / scanSteps.length) * 92)}%` }}
               />
             </div>
           </div>

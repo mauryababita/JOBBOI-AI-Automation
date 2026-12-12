@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from app.config import get_settings
+
 PLATFORM_URLS = {
     "Naukri": lambda q, l: f"https://www.naukri.com/{quote(q.strip().replace(' ', '-'))}-jobs-in-{quote(l.strip().replace(' ', '-'))}",
     "LinkedIn": lambda q, l: "https://www.linkedin.com/jobs/search/?" + urlencode({"keywords": q, "location": l}),
@@ -41,8 +43,12 @@ def _profile_dir(user_id: int) -> Path:
 
 
 def _get_driver(user_id: int):
-    if Path("/.dockerenv").exists():
-        raise RuntimeError("Selenium ko aapke logged-in browser tak pahunchne ke liye backend Windows par local mode me chalna chahiye. `run.ps1 -Local` use karein.")
+    remote_url = get_settings().selenium_remote_url.strip()
+    if Path("/.dockerenv").exists() and not remote_url:
+        raise RuntimeError(
+            "Cloud container me local Chrome nahi hota. SELENIUM_REMOTE_URL configure karein "
+            "ya logged-in desktop Chrome ke liye backend ko Windows par `run.ps1 -Local` se chalayein."
+        )
 
     driver = _drivers.get(user_id)
     if driver is not None:
@@ -58,10 +64,13 @@ def _get_driver(user_id: int):
         raise RuntimeError("Selenium install nahi hai. Backend requirements dobara install karein.") from exc
 
     options = webdriver.ChromeOptions()
-    options.add_argument(f"--user-data-dir={_profile_dir(user_id)}")
     options.add_argument("--disable-notifications")
     options.add_argument("--start-maximized")
-    driver = webdriver.Chrome(options=options)
+    if remote_url:
+        driver = webdriver.Remote(command_executor=remote_url, options=options)
+    else:
+        options.add_argument(f"--user-data-dir={_profile_dir(user_id)}")
+        driver = webdriver.Chrome(options=options)
     _drivers[user_id] = driver
     return driver
 

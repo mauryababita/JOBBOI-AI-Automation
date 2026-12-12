@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.auth import get_current_user
+from app.config import get_settings
 from app.database import get_db
 from app.job_sources.demo import demo_job_source
 from app.job_sources.live_feeds import live_job_source
@@ -127,8 +128,8 @@ def live_search(payload: dict, user: User = Depends(get_current_user)):
         ) from exc
     return {
         "success": True,
-        "data": {"opened": opened, "mode": "selenium"},
-        "message": "Live platform search pages opened in Selenium browser",
+        "data": {"opened": opened, "mode": "remote_selenium" if get_settings().selenium_remote_url.strip() else "selenium"},
+        "message": "Live platform search pages opened in remote Selenium browser" if get_settings().selenium_remote_url.strip() else "Live platform search pages opened in Selenium browser",
     }
 
 

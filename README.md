@@ -87,6 +87,8 @@ Optional aggregators can broaden coverage. Set `RAPIDAPI_KEY` to enable JSearch,
 
 Close the Selenium window from the Jobs page with **Close browser**. CAPTCHA and MFA, if shown by a portal, must be handled by the user in that browser.
 
+For a Docker or hosted backend, set `SELENIUM_REMOTE_URL` to a Selenium Grid endpoint reachable on the backend's private network (for example, `http://selenium:4444` when a Grid service is named `selenium`). The backend then uses that remote browser; if the setting is empty, **Open Live Sites** falls back to opening search links in the user's browser. A remote Grid browser is separate from the user's desktop Chrome and its saved logins, so users should use the links shown in the app to sign in and review portals. The app still leaves final application submission to the user.
+
 ## Database migrations
 
 ```bash
