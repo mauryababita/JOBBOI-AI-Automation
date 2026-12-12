@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import {
   BarChart3,
@@ -53,7 +53,7 @@ function NavGroup({ title, items }) {
               to={to}
               className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
                 active
-                  ? 'border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200 shadow-[0_0_24px_rgba(217,70,239,0.18)]'
+                  ? 'border-violet-400/40 bg-violet-500/15 text-violet-100 shadow-[0_0_24px_rgba(139,92,246,0.2)]'
                   : 'border-transparent text-slate-400 hover:border-slate-800 hover:bg-slate-900/70 hover:text-slate-100'
               }`}
             >
@@ -69,18 +69,18 @@ function NavGroup({ title, items }) {
 
 function Sidebar({ user, onLogout }) {
   return (
-    <aside className="sticky top-0 flex h-screen max-h-screen w-[260px] shrink-0 self-start flex-col border-r border-white/10 bg-[#0b0f24]/95">
+    <aside className="sticky top-0 flex h-screen max-h-screen w-[260px] shrink-0 self-start flex-col border-r border-white/10 bg-[#0b1024]/90 shadow-[12px_0_40px_rgba(3,7,18,0.2)] backdrop-blur-xl">
       <div className="border-b border-white/10 p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-blue-500 text-white shadow-[0_0_32px_rgba(236,72,153,0.35)]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 via-blue-500 to-cyan-400 text-white shadow-[0_0_32px_rgba(99,102,241,0.35)]">
             <Briefcase size={22} />
           </div>
           <div>
             <p className="text-sm font-black leading-none text-white">AutoJob Apply</p>
-            <p className="mt-1 text-[10px] font-semibold uppercase text-fuchsia-300">Automation OS</p>
+            <p className="mt-1 text-[10px] font-semibold uppercase text-cyan-200">Automation OS</p>
           </div>
         </div>
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-3 py-1 text-xs font-semibold text-fuchsia-200">
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-xs font-semibold text-violet-100">
           <Sparkles size={13} />
           AI-powered
         </div>
@@ -115,7 +115,7 @@ function Sidebar({ user, onLogout }) {
 
 function TopBar({ user }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-white/10 bg-[#090d20]/90 px-5 py-4 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#080d20]/80 px-5 py-4 shadow-[0_8px_28px_rgba(3,7,18,0.2)] backdrop-blur-xl">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           <div className="flex min-w-[260px] flex-1 items-center gap-2 rounded-2xl border border-white/10 bg-[#11152d] px-4 py-2.5 text-sm text-slate-500 shadow-inner">
@@ -131,7 +131,7 @@ function TopBar({ user }) {
             <p className="text-sm font-black text-white">{user?.name || 'Ayush Kumar'}</p>
             <p className="text-xs font-semibold text-slate-500">Premium Plan</p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-blue-500 text-sm font-black text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 text-sm font-black text-white shadow-[0_0_22px_rgba(99,102,241,0.25)]">
             {(user?.name || 'D').charAt(0).toUpperCase()}
           </div>
         </div>
@@ -140,9 +140,76 @@ function TopBar({ user }) {
   );
 }
 
+function CursorConfetti() {
+  const layerRef = useRef(null);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const layer = layerRef.current;
+    if (reduceMotion || coarsePointer || !layer) return undefined;
+
+    const colors = ['#8be9fd', '#a78bfa', '#f9a8d4', '#fde68a', '#5eead4', '#c4b5fd'];
+    const particles = [];
+    let previousX = 0;
+    let previousY = 0;
+    let lastBurstAt = 0;
+    const maxParticles = 260;
+
+    const removeParticle = (particle) => {
+      particle.remove();
+      const index = particles.indexOf(particle);
+      if (index >= 0) particles.splice(index, 1);
+    };
+
+    const onPointerMove = (event) => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const now = performance.now();
+      const dx = event.clientX - previousX;
+      const dy = event.clientY - previousY;
+      const distance = Math.hypot(dx, dy);
+      previousX = event.clientX;
+      previousY = event.clientY;
+      if (distance < 5 || now - lastBurstAt < 12) return;
+      lastBurstAt = now;
+
+      const count = Math.min(14, Math.max(7, Math.ceil(distance / 8)));
+      for (let index = 0; index < count; index += 1) {
+        const paper = document.createElement('span');
+        const width = 2 + Math.random() * 2.5;
+        const height = 3 + Math.random() * 4;
+        paper.className = 'cursor-paper';
+        paper.style.left = `${event.clientX + (Math.random() - 0.5) * 16}px`;
+        paper.style.top = `${event.clientY + (Math.random() - 0.5) * 16}px`;
+        paper.style.width = `${width}px`;
+        paper.style.height = `${height}px`;
+        paper.style.background = colors[Math.floor(Math.random() * colors.length)];
+        paper.style.setProperty('--paper-x', `${(Math.random() - 0.5) * 90}px`);
+        paper.style.setProperty('--paper-y', `${12 + Math.random() * 75}px`);
+        paper.style.setProperty('--paper-turn', `${(Math.random() - 0.5) * 900}deg`);
+        paper.style.setProperty('--paper-duration', `${420 + Math.random() * 440}ms`);
+        paper.addEventListener('animationend', () => removeParticle(paper), { once: true });
+        layer.appendChild(paper);
+        particles.push(paper);
+      }
+
+      while (particles.length > maxParticles) removeParticle(particles[0]);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      particles.forEach((particle) => particle.remove());
+      particles.length = 0;
+    };
+  }, []);
+
+  return <div ref={layerRef} className="cursor-confetti-layer" aria-hidden="true" />;
+}
+
 function AppLayout({ user, token, onLogout }) {
   return (
-    <div className="flex min-h-screen bg-[#050714] text-slate-100">
+    <div className="app-layout-shell relative flex min-h-screen text-slate-100">
       <Sidebar user={user} onLogout={onLogout} />
       <div className="min-w-0 flex-1">
         <TopBar user={user} />
@@ -167,6 +234,7 @@ function AppLayout({ user, token, onLogout }) {
           </Routes>
         </main>
       </div>
+      <CursorConfetti />
     </div>
   );
 }

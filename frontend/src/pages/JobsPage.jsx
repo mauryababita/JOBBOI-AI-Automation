@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { Bookmark, ClipboardList, ExternalLink, FileText, Globe2, MessageCircle, Search, Send, Sparkles, X } from 'lucide-react';
 import { closeLiveSearchBrowser, createApplication, generateCoverLetter, matchJob, openLiveSearches, saveJob, searchJobs } from '../services/api';
 
@@ -386,8 +385,6 @@ function JobModal({
 }
 
 export default function JobsPage({ token }) {
-  const routeLocation = useLocation();
-  const resumeSearchStarted = useRef(false);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -434,6 +431,11 @@ export default function JobsPage({ token }) {
   const activePlatformLabel = filters.platform.length === allPlatforms.length
     ? 'All Platforms'
     : filters.platform[0] || 'All Platforms';
+  const selectedPlatforms = filters.platform.length === allPlatforms.length
+    ? `All ${allPlatforms.length} platforms`
+    : filters.platform.length
+      ? filters.platform.join(', ')
+      : 'No platforms selected';
 
   const showNotice = (message) => {
     setNotice(message);
@@ -442,19 +444,18 @@ export default function JobsPage({ token }) {
     window.__jobbotNoticeTimer = window.setTimeout(() => setNotice(''), 2600);
   };
 
-  const runSearch = async ({ resumeBased = false } = {}) => {
+  const runSearch = async () => {
     if (!token) return;
-    const searchQuery = resumeBased ? '' : query;
-    const searchLocation = resumeBased ? (routeLocation.state?.resumeLocation || '') : location;
+    const searchQuery = query;
+    const searchLocation = location;
     setLoading(true);
     setError('');
     setFilters((current) => ({ ...current, platform: allPlatforms }));
     setActivityLog([
-      `${new Date().toLocaleTimeString()} ${resumeBased ? 'Resume-based' : 'Job'} search started`,
-      'Matching live feeds and platform samples against the uploaded resume',
+      `${new Date().toLocaleTimeString()} Live job search started`,
+      'Ranking connected live listings against the uploaded resume',
     ]);
-    if (resumeBased) setQuery('');
-    showNotice(resumeBased ? 'Searching jobs matched to your uploaded resume...' : 'Searching live job feeds for matching roles...');
+    showNotice('Searching connected live job sources...');
     try {
       const result = await searchJobs({ query: searchQuery, location: searchLocation, token });
       setJobs(result.data.jobs || []);
@@ -495,6 +496,9 @@ export default function JobsPage({ token }) {
             ? `${opened.length} live portal search tabs opened in your browser.`
             : `${opened.length} live portal links ready below (click any portal pill to open, or allow popups for multiple tabs).`,
         );
+      } else if (result.data.mode === 'remote_selenium') {
+        setLiveSearchLinks(opened);
+        showNotice(`${opened.length} portal searches opened in the configured remote Selenium browser. Use the links below to sign in or review in your browser; final apply stays manual.`);
       } else {
         showNotice(`${opened.length} live site searches Selenium browser me khule. Zarurat ho to login manually karein; portal results app me import nahi hote.`);
       }
@@ -529,15 +533,6 @@ export default function JobsPage({ token }) {
     setFilters((current) => ({ ...current, platform: allPlatforms }));
     showNotice('Showing all resume-matched jobs from every platform');
   };
-
-  useEffect(() => {
-    const params = new URLSearchParams(routeLocation.search);
-    if (params.get('resumeSearch') !== '1' || resumeSearchStarted.current) return;
-    resumeSearchStarted.current = true;
-    setQuery('');
-    setLocation(routeLocation.state?.resumeLocation || '');
-    void runSearch({ resumeBased: true });
-  }, [routeLocation.search, token]);
 
   const updateJob = (jobId, patch) => {
     setJobs((current) => current.map((job) => (job.id === jobId ? { ...job, ...patch } : job)));
@@ -683,6 +678,20 @@ export default function JobsPage({ token }) {
               <Globe2 size={16} />
               Browser Activity
             </div>
+            {loading && (
+              <div role="status" aria-live="polite" className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.08] p-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-300/30 border-t-emerald-300" />
+                  <p className="text-xs font-black uppercase tracking-wide text-emerald-200">Live backend search in progress</p>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-300">
+                  Fetching live job feeds{query.trim() ? ` for ${query.trim()}` : ''}{location.trim() ? ` in ${location.trim()}` : ''}, then matching listings to your resume. This stays active until the backend responds.
+                </p>
+                <div className="mt-3 h-1 overflow-hidden rounded-full bg-slate-950">
+                  <div className="h-full w-1/3 animate-pulse rounded-full bg-gradient-to-r from-emerald-300 to-cyan-300" />
+                </div>
+              </div>
+            )}
             <div className="space-y-2 font-mono text-[11px]">
               {activityLog.length === 0 ? (
                 <p className="rounded-lg bg-slate-950 px-2 py-2 text-slate-500">No search activity yet.</p>
@@ -697,6 +706,49 @@ export default function JobsPage({ token }) {
       </aside>
 
       <section className="min-w-0 space-y-5">
+        <div className="rounded-3xl border border-fuchsia-500/25 bg-gradient-to-br from-fuchsia-500/10 via-slate-950/80 to-blue-500/10 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-fuchsia-200">
+                <Sparkles size={15} /> Search setup preview
+              </p>
+              <h2 className="mt-2 break-words text-lg font-black text-white">
+                {query.trim() || 'Add a job role or skill'}
+                <span className="font-semibold text-slate-400"> · {location.trim() || 'India / Remote'}</span>
+              </h2>
+              <p className="mt-1 text-sm text-slate-400">
+                {query.trim()
+                  ? `Live listings will be searched for ${query.trim()}${location.trim() ? ` near ${location.trim()}` : ' across India and remote roles'}.`
+                  : 'Enter a role or skill and location in Search Settings to see matching live listings here.'}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <div className="min-w-24 rounded-2xl border border-slate-700/80 bg-slate-950/70 px-3 py-2 text-center">
+                <p className="text-lg font-black text-white">{filteredJobs.length}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Showing</p>
+              </div>
+              <div className="min-w-24 rounded-2xl border border-slate-700/80 bg-slate-950/70 px-3 py-2 text-center">
+                <p className="text-lg font-black text-white">{filters.platform.length}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Platforms</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[
+              `Experience: ${filters.experience}`,
+              `Type: ${filters.jobType}`,
+              `Workplace: ${filters.workplace}`,
+              `Posted: ${filters.posted}`,
+            ].map((item) => (
+              <span key={item} className="rounded-full border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs font-bold text-slate-300">{item}</span>
+            ))}
+          </div>
+          <p className="mt-3 truncate text-xs text-slate-500" title={selectedPlatforms}>
+            Sources: <span className="font-semibold text-slate-400">{selectedPlatforms}</span>
+            {jobs.length > 0 && <span> · {filteredJobs.length} of {jobs.length} loaded jobs match these settings</span>}
+          </p>
+        </div>
+
         <div className="flex flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-950/70 p-5 md:flex-row md:items-center md:justify-between">
           <button type="button" onClick={runSearch} className="text-left">
             <h1 className="text-2xl font-black text-white hover:text-fuchsia-200">Search Jobs</h1>
