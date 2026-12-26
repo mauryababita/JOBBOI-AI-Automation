@@ -49,6 +49,17 @@ class DemoJobSourceAdapter(JobSourceAdapter):
 
     def search_jobs(self, query: str, location: str | None = None, page: int = 1):
         jobs = self._platform_jobs(location)
+        # Multi-word role searches should prefer the actual role title. This
+        # prevents broad skill descriptions (e.g. "data" and "analyst") from
+        # turning one role query into many unrelated demo listings.
+        query_tokens = self._query_tokens(query)
+        if len(query_tokens) > 1:
+            title_matches = [
+                job for job in jobs
+                if all(self._contains_query_token(str(job.get("title", "")).lower(), token) for token in query_tokens)
+            ]
+            if title_matches:
+                return title_matches
         return [job for job in jobs if self._matches_query(job, query)]
 
     def get_job_details(self, job_id: str):

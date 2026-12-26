@@ -7,8 +7,8 @@ export default function AuthPage({ onAuth }) {
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: '',
-    email: 'demo@jobbot.ai',
-    password: 'password123',
+    email: '',
+    password: '',
     phone: '',
     location: 'Bengaluru, India',
   });
@@ -88,7 +88,7 @@ export default function AuthPage({ onAuth }) {
             <h1 className="mt-2 text-3xl font-black text-white">{mode === 'login' ? 'Login to AutoJob Apply' : 'Create your account'}</h1>
           </div>
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleSubmit} autoComplete={mode === 'register' ? 'on' : 'off'}>
             {mode === 'register' && (
               <label className="block">
                 <span className="mb-1 block text-sm font-bold text-slate-400">Full name</span>
@@ -98,13 +98,13 @@ export default function AuthPage({ onAuth }) {
 
             <label className="block">
               <span className="mb-1 block text-sm font-bold text-slate-400">Email</span>
-              <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="you@example.com" required />
+              <input type="email" name="email" value={form.email} onChange={handleChange} autoComplete={mode === 'register' ? 'email' : 'off'} className={inputClass} placeholder="you@example.com" required />
             </label>
 
             <label className="block">
               <span className="mb-1 block text-sm font-bold text-slate-400">Password</span>
               <span className="relative block">
-                <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} className={`${inputClass} pr-12`} placeholder="Password" required />
+                <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} autoComplete={mode === 'register' ? 'new-password' : 'off'} className={`${inputClass} pr-12`} placeholder="Password" required />
                 <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-4 text-slate-400 hover:text-white" aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide password' : 'Show password'}>
                   {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>

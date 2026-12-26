@@ -1,0 +1,15 @@
+INFO:     127.0.0.1:65174 - "OPTIONS /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65174 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:51754 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:56681 - "OPTIONS /api/auth/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56681 - "POST /api/auth/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50362 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50362 - "OPTIONS /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54101 - "OPTIONS /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50362 - "GET /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54101 - "GET /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58647 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58647 - "GET /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55219 - "GET /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59979 - "GET /api/resumes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50362 - "GET /api/resumes HTTP/1.1" 200 OK

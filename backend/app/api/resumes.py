@@ -38,9 +38,12 @@ async def upload_resume(
 ):
     safe_name = Path(file.filename or "").name
     extension = Path(safe_name).suffix.lower()
-    supported_extensions = {".pdf", ".docx", ".txt", ".rtf", ".png", ".jpg", ".jpeg"}
+    # Text uploads are too easy to accept as a malformed resume and then fail
+    # during parsing. Keep the public upload contract to formats with a
+    # reliable parser/OCR path.
+    supported_extensions = {".pdf", ".docx", ".png", ".jpg", ".jpeg"}
     if not safe_name or extension not in supported_extensions:
-        raise HTTPException(status_code=400, detail="Upload a PDF, DOCX, RTF, TXT, PNG, or JPG resume")
+        raise HTTPException(status_code=400, detail="Upload a PDF, DOCX, PNG, or JPG resume")
 
     settings = get_settings()
     content = await file.read()
