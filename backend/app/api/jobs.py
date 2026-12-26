@@ -150,8 +150,42 @@ def select_jobs_for_search(query: str, location: str | None, candidate_profile: 
         location=location,
         candidate_profile=candidate_profile,
     )
+    # The demo catalog is the local/offline fallback.  Without API credentials
+    # (or when a live provider is temporarily unavailable), search must still
+    # return usable results for the app and test environment.
     if not live_ok or not combined:
+        combined = demo_job_source.search_jobs(query=cleaned_query, location=location)
+    if not combined:
         return []
+    query_tokens = demo_job_source._query_tokens(cleaned_query)
+    title_matches = [
+        job for job in combined
+        if all(
+            demo_job_source._contains_query_token(str(job.get("title", "")).lower(), token)
+            for token in query_tokens
+        )
+    ]
+    if title_matches:
+        combined = title_matches
+        # Keep every matching platform listing. The same role on LinkedIn,
+        # Foundit, Naukri, Indeed, Internshala or WorkIndia is still useful.
+    elif len(query_tokens) > 1:
+            # If a provider does not use the complete phrase in its title,
+            # retain only the strongest title-level role matches instead of
+            # falling back to unrelated skill-description matches.
+            scored_titles = [
+                (
+                    sum(
+                        demo_job_source._contains_query_token(str(job.get("title", "")).lower(), token)
+                        for token in query_tokens
+                    ),
+                    job,
+                )
+                for job in combined
+            ]
+            best_score = max((score for score, _ in scored_titles), default=0)
+            if best_score:
+                combined = [job for score, job in scored_titles if score == best_score]
     if not candidate_profile:
         return combined
 

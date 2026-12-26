@@ -45,7 +45,7 @@ function Start-LocalApp {
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
     if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-        Write-Host "npm.cmd nahi mila. Node.js install karke retry karein." -ForegroundColor Red
+        Write-Host "npm.cmd नहीं मिला। कृपया Node.js install करके दोबारा प्रयास करें।" -ForegroundColor Red
         exit 1
     }
 
@@ -60,7 +60,7 @@ function Start-LocalApp {
     }
 
     if (-not $dependenciesReady) {
-        Write-Host "Backend dependencies install ho rahi hain..." -ForegroundColor Yellow
+        Write-Host "Backend dependencies install हो रही हैं..." -ForegroundColor Yellow
         Push-Location $backendDir
         try {
             Invoke-Expression "$pythonCommand -m pip install -r requirements.txt"
@@ -70,7 +70,7 @@ function Start-LocalApp {
     }
 
     if (-not (Test-Path (Join-Path $frontendDir "node_modules"))) {
-        Write-Host "Frontend dependencies install ho rahi hain..." -ForegroundColor Yellow
+        Write-Host "Frontend dependencies install हो रही हैं..." -ForegroundColor Yellow
         Push-Location $frontendDir
         try {
             npm.cmd install
@@ -84,11 +84,11 @@ function Start-LocalApp {
     if (Test-Path $backendLog) { Remove-Item -LiteralPath $backendLog -Force }
     if (Test-Path $backendErrorLog) { Remove-Item -LiteralPath $backendErrorLog -Force }
 
-    Write-Host "JobBot AI local mode me start ho raha hai..." -ForegroundColor Cyan
+    Write-Host "JobBot AI local mode में शुरू हो रहा है..." -ForegroundColor Cyan
     Write-Host "Frontend: http://localhost:5173"
     Write-Host "Backend:  http://127.0.0.1:8001/docs"
     Write-Host "Backend logs: $backendLog"
-    Write-Host "Stop karne ke liye Ctrl+C dabayein."
+    Write-Host "रोकने के लिए Ctrl+C दबाएँ।"
 
     $backendProcess = Start-Process `
         -FilePath "powershell" `
@@ -117,15 +117,15 @@ function Start-LocalApp {
 if (-not (Test-Path ".env")) {
     if (Test-Path ".env.example") {
         Copy-Item ".env.example" ".env"
-        Write-Host ".env.example se .env bana diya. Zarurat ho to OPENAI_API_KEY update kar dein." -ForegroundColor Yellow
+        Write-Host ".env.example से .env बना दिया गया है। जरूरत हो तो OPENAI_API_KEY update करें।" -ForegroundColor Yellow
     }
 }
 
 if ((Test-DockerReady) -and -not $Local) {
-    Write-Host "JobBot AI Docker mode me start ho raha hai..." -ForegroundColor Cyan
+    Write-Host "JobBot AI Docker mode में शुरू हो रहा है..." -ForegroundColor Cyan
     Write-Host "Frontend: http://localhost:5173"
     Write-Host "Backend:  http://127.0.0.1:8001/docs"
-    Write-Host "Stop karne ke liye Ctrl+C dabayein."
+    Write-Host "रोकने के लिए Ctrl+C दबाएँ।"
 
     $previousDebugSetting = $env:DEBUG
     try {
@@ -141,6 +141,6 @@ if ((Test-DockerReady) -and -not $Local) {
         }
     }
 } else {
-    Write-Host "Local mode use kar rahe hain. Selenium visible Chrome browser ko isi Windows session me kholega." -ForegroundColor Yellow
+    Write-Host "Local mode इस्तेमाल हो रहा है। Selenium इसी Windows session में Chrome browser खोलेगा।" -ForegroundColor Yellow
     Start-LocalApp
 }

@@ -1,3 +1,4 @@
+// Local PowerShell runner uses 8001; Docker supplies VITE_API_URL=8000.
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8001';
 
 function notifyUnauthorized(token) {

@@ -50,10 +50,10 @@ export default function AutoJobLoginPage({ onAuth }) {
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: '',
-    email: 'demo@jobbot.ai',
+    email: '',
     password: (() => {
       const params = new URLSearchParams(window.location.search);
-      return params.has('reset_code') || params.has('reset_token') ? '' : 'password123';
+      return '';
     })(),
     phone: '',
     location: 'Bengaluru, India',
@@ -153,7 +153,7 @@ export default function AutoJobLoginPage({ onAuth }) {
               </p>
             </div>
 
-            <form className="mt-4 space-y-2.5" onSubmit={handleSubmit}>
+            <form className="mt-4 space-y-2.5" onSubmit={handleSubmit} autoComplete={isRegister ? 'on' : 'off'}>
               {mode === 'forgot' ? (
                 <>
                   <AuthInput icon={Mail}>
@@ -194,13 +194,13 @@ export default function AutoJobLoginPage({ onAuth }) {
 
               {mode !== 'forgot' && mode !== 'reset' && (
                 <AuthInput icon={Mail}>
-                  <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="Email or Phone Number" required />
+                  <input type="email" name="email" value={form.email} onChange={handleChange} autoComplete={isRegister ? 'email' : 'off'} className={inputClass} placeholder="Email or Phone Number" required />
                 </AuthInput>
               )}
 
               {mode !== 'forgot' && (
                 <AuthInput icon={Lock}>
-                  <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} className={inputClass} placeholder={mode === 'reset' ? 'New password' : 'Password'} minLength={6} required />
+                  <input type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={handleChange} autoComplete={mode === 'reset' ? 'new-password' : isRegister ? 'new-password' : 'off'} className={inputClass} placeholder={mode === 'reset' ? 'New password' : 'Password'} minLength={6} required />
                   <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="text-blue-100/60 hover:text-blue-100" aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide password' : 'Show password'}>
                     {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                   </button>
